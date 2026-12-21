@@ -157,11 +157,11 @@
     const tip = el('span', { className: 'nrs-tip', textContent: '막대를 눌러 원하는 별점만 볼 수 있어요' });
     const right = el('div', { className: 'nrs-actions' });
     if (reason === 'target' || reason === 'stall') {
-      const more = el('button', { type: 'button', className: 'nrs-more', textContent: `${STEP}개 더 불러오기` });
+      const more = el('button', { type: 'button', className: 'nrs-more', textContent: `${STEP}개 더 보기` });
       more.addEventListener('click', loadMore);
       right.append(more);
     }
-    const reset = el('button', { type: 'button', className: 'nrs-reset', textContent: '원래 순서로' });
+    const reset = el('button', { type: 'button', className: 'nrs-reset', textContent: '원래대로', title: '정렬을 풀고 보던 화면으로 돌아가요' });
     reset.addEventListener('click', resetToOriginal);
     right.append(reset);
     panel.append(el('div', { className: 'nrs-controls' }, [

@@ -89,3 +89,10 @@ ul.nrs-sorted { display: flex !important; flex-direction: column !important; }
 }
 #nrs-panel.nrs-filtering .nrs-tip { display: none; }
 #nrs-panel.nrs-filtering .nrs-clear { display: inline-block; }
+
+/* 좁은 패널(PC 지도 왼쪽 패널 등)에서도 버튼 글자가 줄바꿈되지 않게 */
+#nrs-panel .nrs-controls { flex-wrap: wrap; row-gap: 8px; }
+#nrs-panel .nrs-left { flex: 1 1 140px; }
+#nrs-panel .nrs-actions { flex: 0 0 auto; margin-left: auto; }
+#nrs-panel .nrs-actions button, #nrs-panel .nrs-clear { white-space: nowrap; font-size: 12px; }
+#nrs-panel .nrs-tip { line-height: 1.4; }
