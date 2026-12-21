@@ -12,8 +12,12 @@
   const STALL_MS = 6000;
   const POLL_MS = 300;
 
+  // gen이 바뀌면 진행 중인 불러오기는 취소된다. 정렬 상태는 teardown() 하나로만 정리한다.
+  let gen = 0;
   let busy = false;
   let hiddenMore = null;
+  let observer = null;
+  let activePath = null;
 
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const isReviewPage = () => location.pathname.includes('/review/');
@@ -30,11 +34,16 @@
     return el ? NRS.parseRatingText(el.textContent) : null;
   }
 
+  // 취소되면 null을 돌려준다 (gen 변경 또는 페이지 이동).
   async function loadReviews(max, onProgress) {
+    const myGen = gen;
+    const path = location.pathname;
+    const cancelled = () => gen !== myGen || location.pathname !== path;
     const count = () => document.querySelectorAll(ITEM_SEL).length;
     let n = count();
     onProgress(n);
     while (n < max) {
+      if (cancelled()) return null;
       const more = document.querySelector(MORE_SEL);
       if (!more) break;
       more.click();
@@ -42,13 +51,14 @@
       let grew = false;
       while (Date.now() - start < STALL_MS) {
         await sleep(POLL_MS);
+        if (cancelled()) return null;
         const c = count();
         if (c > n) { n = c; grew = true; break; }
       }
       onProgress(Math.min(n, max));
       if (!grew) break;
     }
-    return n;
+    return cancelled() ? null : n;
   }
 
   function el(tag, props, children) {
@@ -70,7 +80,7 @@
     const box = el('input', { type: 'checkbox', className: 'nrs-low' });
     box.addEventListener('change', () => setLowOnly(box.checked));
     const reset = el('button', { type: 'button', className: 'nrs-reset', textContent: '원래 순서로' });
-    reset.addEventListener('click', restore);
+    reset.addEventListener('click', teardown);
     panel.append(el('div', { className: 'nrs-controls' }, [
       el('label', {}, [box, ' 1~2점만 보기']),
       reset,
@@ -105,12 +115,28 @@
 
     const panel = buildPanel(ratings);
     ul.before(panel);
+    activePath = location.pathname;
+    watch(ul);
     panel.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  }
+
+  // 네이버가 목록을 다시 그리면(정렬 탭 변경 등) 정렬 상태가 어긋나므로 정리한다.
+  function watch(ul) {
+    observer = new MutationObserver(() => teardown());
+    observer.observe(ul, { childList: true, attributes: true, attributeFilter: ['class'] });
+    if (ul.parentElement) observer.observe(ul.parentElement, { childList: true });
+  }
+
+  function teardown() {
+    gen++;
+    if (observer) { observer.disconnect(); observer = null; }
+    activePath = null;
+    restore();
   }
 
   function setLowOnly(on) {
     const ul = document.querySelector(LIST_SEL);
-    if (!ul) return;
+    if (!ul || !ul.classList.contains('nrs-sorted')) return;
     let lowCount = 0;
     for (const li of ul.children) {
       const r = li.dataset.nrsRating;
@@ -127,6 +153,7 @@
   }
 
   function restore() {
+    if (observer) { observer.disconnect(); observer = null; }
     const ul = document.querySelector(LIST_SEL);
     if (ul) {
       ul.classList.remove('nrs-sorted');
@@ -141,35 +168,36 @@
     document.getElementById('nrs-panel')?.remove();
   }
 
-  async function onButton(btn) {
+  async function onButton() {
     if (busy) return;
-    if (!document.querySelector(LIST_SEL)) {
-      btn.textContent = '리뷰 목록을 찾지 못했어요';
-      setTimeout(() => { btn.textContent = '별점 낮은순'; }, 2000);
-      return;
-    }
+    const btnNow = () => document.getElementById('nrs-btn');
     busy = true;
-    btn.disabled = true;
-    restore();
+    teardown();
+    const myGen = gen;
     try {
-      await loadReviews(MAX_REVIEWS, (n) => { btn.textContent = `불러오는 중 ${n}/${MAX_REVIEWS}`; });
-      applySort();
+      const n = await loadReviews(MAX_REVIEWS, (k) => {
+        const b = btnNow();
+        if (b) { b.disabled = true; b.textContent = `불러오는 중 ${k}/${MAX_REVIEWS}`; }
+      });
+      if (n !== null && gen === myGen) applySort();
     } finally {
       busy = false;
-      btn.disabled = false;
-      btn.textContent = '별점 낮은순';
+      const b = btnNow();
+      if (b) { b.disabled = false; b.textContent = '별점 낮은순'; }
     }
   }
 
+  // 리뷰 목록이 있는 리뷰 화면에서만 버튼을 보인다 (리뷰 0개 가게, 블로그 리뷰 탭 제외).
   function syncButton() {
+    const show = isReviewPage() && !!document.querySelector(LIST_SEL);
+    if (activePath !== null && location.pathname !== activePath) teardown();
+    if (busy && !isReviewPage()) gen++;
     let btn = document.getElementById('nrs-btn');
-    if (isReviewPage()) {
-      if (!btn) {
-        btn = el('button', { id: 'nrs-btn', type: 'button', textContent: '별점 낮은순' });
-        btn.addEventListener('click', () => onButton(btn));
-        document.body.append(btn);
-      }
-    } else if (btn) {
+    if (show && !btn) {
+      btn = el('button', { id: 'nrs-btn', type: 'button', textContent: '별점 낮은순' });
+      btn.addEventListener('click', onButton);
+      document.body.append(btn);
+    } else if (!show && btn) {
       btn.remove();
     }
   }
