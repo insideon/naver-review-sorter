@@ -7,7 +7,7 @@
 **식당에 가기 전에, 단점부터 확인하세요.**
 네이버 플레이스(지도) 식당 리뷰를 별점 낮은 순으로 정렬해 주는 크롬 확장 프로그램이에요.
 
-![version](https://img.shields.io/badge/version-1.0.1-ff5a36)
+![version](https://img.shields.io/badge/version-1.0.2-ff5a36)
 ![manifest](https://img.shields.io/badge/Manifest-V3-4285F4?logo=googlechrome&logoColor=white)
 ![chrome web store](https://img.shields.io/badge/Chrome_Web_Store-심사_중-lightgrey)
 ![data](https://img.shields.io/badge/데이터_수집-없음-2ea44f)

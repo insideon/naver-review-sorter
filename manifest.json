@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "별점 낮은순 리뷰 보기",
   "short_name": "별점 낮은순",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "네이버 플레이스(지도) 식당 리뷰를 별점 낮은 순으로 정렬해 단점을 빠르게 확인해요. 네이버와 무관한 비공식 도구입니다.",
   "icons": {
     "16": "icons/icon16.png",
