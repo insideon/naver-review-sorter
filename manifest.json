@@ -1,0 +1,15 @@
+{
+  "manifest_version": 3,
+  "name": "네이버 리뷰 별점 낮은순",
+  "version": "1.0.0",
+  "description": "네이버 플레이스 식당 리뷰를 별점 낮은 순으로 다시 보여 줍니다.",
+  "content_scripts": [
+    {
+      "matches": ["https://pcmap.place.naver.com/*", "https://m.place.naver.com/*"],
+      "js": ["src/core.js", "src/content.js"],
+      "css": ["src/content.css"],
+      "run_at": "document_idle",
+      "all_frames": true
+    }
+  ]
+}
