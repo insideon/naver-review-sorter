@@ -53,13 +53,26 @@
 ### 크롬 웹 스토어에서 설치
 > 현재 심사 중이에요. 게시되면 여기에 링크를 올릴게요.
 
-### 직접 설치 (개발자 모드)
-1. 이 저장소를 내려받아요.
-   ```bash
-   git clone https://github.com/insideon/naver-review-sorter.git
-   ```
+### 직접 설치 (지금 바로 쓰기)
+
+[![download](https://img.shields.io/github/v/release/insideon/naver-review-sorter?label=%EB%8B%A4%EC%9A%B4%EB%A1%9C%EB%93%9C&color=ff5a36&style=for-the-badge)](https://github.com/insideon/naver-review-sorter/releases/latest)
+
+1. [**최신 릴리즈**](https://github.com/insideon/naver-review-sorter/releases/latest)의 Assets에서 `naver-review-sorter-<버전>.zip`을 내려받아 **압축을 풀어요.**
 2. 크롬 주소창에 `chrome://extensions`를 입력하고 오른쪽 위 **개발자 모드**를 켜요.
-3. **압축해제된 확장 프로그램을 로드**를 누르고 내려받은 폴더를 선택해요.
+3. **압축해제된 확장 프로그램을 로드**를 누르고 압축을 푼 폴더를 선택해요.
+
+> [!NOTE]
+> 직접 설치한 버전은 자동으로 업데이트되지 않아요. 새 버전이 나오면 같은 방법으로 다시 받아 주세요.
+> 웹 스토어에 게시되면 스토어에서 설치하는 걸 추천해요.
+
+<details>
+<summary>개발자라면: 저장소를 그대로 불러오기</summary>
+
+```bash
+git clone https://github.com/insideon/naver-review-sorter.git
+```
+내려받은 폴더를 3번에서 그대로 선택하면 돼요.
+</details>
 
 <br>
 
@@ -136,14 +149,15 @@ naver-review-sorter/
 </details>
 
 <details>
-<summary><b>테스트와 패키징</b></summary>
+<summary><b>테스트, 패키징, 릴리즈</b></summary>
 
 ```bash
 npm test                  # 별점 파싱·정렬 로직 테스트
 ./scripts/package.sh      # dist/naver-review-sorter-<버전>.zip 생성
+gh release create v<버전> dist/naver-review-sorter-<버전>.zip   # GitHub 릴리즈
 ```
 
-새 버전을 낼 때는 `manifest.json`의 `version`을 올린 뒤 다시 패키징해서 개발자 대시보드에 올려요.
+새 버전을 낼 때는 `manifest.json`의 `version`을 올린 뒤 다시 패키징해서 개발자 대시보드와 GitHub 릴리즈에 올려요.
 등록 문구는 [`store/LISTING.md`](store/LISTING.md)에 정리돼 있어요.
 </details>
 
