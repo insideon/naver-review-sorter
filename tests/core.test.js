@@ -46,3 +46,12 @@ test('formatScope: 몇 개 기준인지 알려 주는 문구', () => {
   assert.equal(formatScope(20, 'starless', 1), '별점이 있는 리뷰 1개 전체 기준');
   assert.equal(formatScope(60, 'stall'), '최근 리뷰 60개 기준');
 });
+
+test('distributionRows: 1~5점 막대 비율 (가장 많은 칸 = 1)', () => {
+  const { distributionRows, summarize } = require('../src/core.js');
+  const rows = distributionRows(summarize([5, 5, 4, 1, null]));
+  assert.deepEqual(rows.map((r) => r.star), [1, 2, 3, 4, 5]);
+  assert.deepEqual(rows.map((r) => r.count), [1, 0, 0, 1, 2]);
+  assert.deepEqual(rows.map((r) => r.ratio), [0.5, 0, 0, 0.5, 1]);
+  assert.deepEqual(distributionRows(summarize([null])).map((r) => r.ratio), [0, 0, 0, 0, 0]);
+});

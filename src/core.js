@@ -57,9 +57,16 @@
     return `최근 리뷰 ${n}개 기준`;
   }
 
+  // 별점 분포 막대용. ratio는 가장 많은 칸을 1로 둔 상대 길이.
+  function distributionRows(s) {
+    const max = Math.max(1, s[1], s[2], s[3], s[4], s[5]);
+    const any = s[1] + s[2] + s[3] + s[4] + s[5] > 0;
+    return [1, 2, 3, 4, 5].map((star) => ({ star, count: s[star], ratio: any ? s[star] / max : 0 }));
+  }
+
   const api = {
     parseRatingText, computeOrder, summarize, formatSummary, shouldShowHint,
-    endsWithStarlessRun, formatScope,
+    endsWithStarlessRun, formatScope, distributionRows,
   };
   globalThis.NRS = api;
   if (typeof module !== 'undefined') module.exports = api;

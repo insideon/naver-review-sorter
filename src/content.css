@@ -50,3 +50,15 @@ ul.nrs-sorted { display: flex !important; flex-direction: column !important; }
 #nrs-panel .nrs-more.nrs-loading { position: relative; }
 .nrs-loading .nrs-bar { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: #ff5a36; transition: width .1s linear; }
 .nrs-loading .nrs-label { position: relative; }
+
+/* 별점 분포 막대 */
+#nrs-panel .nrs-dist { display: grid; gap: 3px; margin: 6px 0 8px; font-weight: 400; max-width: 420px; }
+#nrs-panel .nrs-row { display: grid; grid-template-columns: 34px 1fr 32px; align-items: center; gap: 8px; font-size: 12px; }
+#nrs-panel .nrs-star { color: #888; font-weight: 700; white-space: nowrap; }
+#nrs-panel .nrs-track { height: 8px; border-radius: 4px; background: #eceff1; overflow: hidden; }
+#nrs-panel .nrs-fill { display: block; height: 100%; border-radius: 4px; background: #c4c9ce; }
+#nrs-panel .nrs-count { text-align: right; color: #444; font-weight: 700; font-variant-numeric: tabular-nums; }
+#nrs-panel .nrs-s1 .nrs-star, #nrs-panel .nrs-s2 .nrs-star { color: #f23d2e; }
+#nrs-panel .nrs-s1 .nrs-fill, #nrs-panel .nrs-s2 .nrs-fill { background: #f23d2e; }
+#nrs-panel .nrs-s3 .nrs-fill { background: #ffb199; }
+#nrs-panel .nrs-zero .nrs-count, #nrs-panel .nrs-zero .nrs-star { color: #c4c4c4; }

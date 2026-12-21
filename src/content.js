@@ -125,9 +125,22 @@
     } else {
       const sum = NRS.summarize(ratings);
       panel.append(el('div', { className: 'nrs-scope', textContent: NRS.formatScope(ratings.length, reason, ratings.length - sum.none) }));
-      panel.append(el('div', { className: 'nrs-summary', textContent: NRS.formatSummary(sum) }));
+      // 앱 스토어식 별점 분포: 1점부터 위에서 아래로, 1~2점은 빨간 막대로 강조.
+      const dist = el('div', { className: 'nrs-dist nrs-summary' });
+      dist.setAttribute('role', 'img');
+      dist.setAttribute('aria-label', NRS.formatSummary(sum));
+      for (const r of NRS.distributionRows(sum)) {
+        const fill = el('span', { className: 'nrs-fill' });
+        fill.style.width = `${Math.round(r.ratio * 100)}%`;
+        dist.append(el('div', { className: `nrs-row nrs-s${r.star}${r.count === 0 ? ' nrs-zero' : ''}` }, [
+          el('span', { className: 'nrs-star', textContent: `★ ${r.star}` }),
+          el('span', { className: 'nrs-track' }, [fill]),
+          el('span', { className: 'nrs-count', textContent: String(r.count) }),
+        ]));
+      }
+      panel.append(dist);
       if (sum.none > 0) {
-        panel.append(el('div', { className: 'nrs-help', textContent: '별점 없음은 2026년 7월 이전 리뷰예요 (당시엔 별점이 없었어요).' }));
+        panel.append(el('div', { className: 'nrs-help', textContent: `별점 없음 ${sum.none}개 · 2026년 7월 이전 리뷰` }));
       }
     }
     const box = el('input', { type: 'checkbox', className: 'nrs-low' });
