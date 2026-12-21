@@ -67,8 +67,8 @@
 - 단일 목적과 무관한 용도로 사용자 데이터를 사용하거나 전송하지 않음
 - 신용도 판단이나 대출 목적으로 사용자 데이터를 사용하거나 전송하지 않음
 
-**개인정보처리방침 URL:** 데이터를 수집하지 않으므로 필수는 아니에요.
-요청받으면 `store/PRIVACY.md`를 GitHub 등에 공개하고 그 주소를 넣으세요.
+**개인정보처리방침 URL:** 데이터를 수집하지 않으므로 필수는 아니지만, 넣어 두면 심사에 유리해요.
+https://github.com/insideon/naver-review-sorter/blob/main/store/PRIVACY.md
 
 ## 배포 (Distribution)
 - 공개 범위: 공개(Public), 또는 먼저 '비공개 링크(Unlisted)'로 올려 테스트
