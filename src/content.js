@@ -23,6 +23,7 @@
   let activePath = null;
   let target = STEP;           // 이번에 불러올 목표 개수
   let prevSortArea = null;     // 확장이 최신순으로 바꿨다면, 사용자가 원래 보던 정렬 버튼의 data-nlog-area
+  const filterStars = new Set(); // 분포 막대에서 고른 별점 칸들. 비어 있으면 전체 보기.
 
   // "리뷰 탭 안내를 닫았음" 표시 하나만 확장 전용 저장소에 둔다 (외부 전송 없음).
   // chrome.storage가 없는 환경(테스트용 페이지 주입)에서는 메모리에만 둔다.
@@ -125,26 +126,35 @@
     } else {
       const sum = NRS.summarize(ratings);
       panel.append(el('div', { className: 'nrs-scope', textContent: NRS.formatScope(ratings.length, reason, ratings.length - sum.none) }));
-      // 앱 스토어식 별점 분포: 1점부터 위에서 아래로, 1~2점은 빨간 막대로 강조.
+      // 앱 스토어식 별점 분포. 막대를 누르면 그 별점만 보고, 여러 개를 눌러 함께 볼 수 있다.
       const dist = el('div', { className: 'nrs-dist nrs-summary' });
-      dist.setAttribute('role', 'img');
-      dist.setAttribute('aria-label', NRS.formatSummary(sum));
+      dist.setAttribute('role', 'group');
+      dist.setAttribute('aria-label', `${NRS.formatSummary(sum)}. 막대를 눌러 해당 별점만 볼 수 있어요`);
       for (const r of NRS.distributionRows(sum)) {
         const fill = el('span', { className: 'nrs-fill' });
         fill.style.width = `${Math.round(r.ratio * 100)}%`;
-        dist.append(el('div', { className: `nrs-row nrs-s${r.star}${r.count === 0 ? ' nrs-zero' : ''}` }, [
+        const row = el('button', {
+          type: 'button',
+          className: `nrs-row nrs-s${r.star}${r.count === 0 ? ' nrs-zero' : ''}`,
+          disabled: r.count === 0,
+          title: `${r.star}점 리뷰만 보기 (다시 누르면 해제)`,
+        }, [
           el('span', { className: 'nrs-star', textContent: `★ ${r.star}` }),
           el('span', { className: 'nrs-track' }, [fill]),
           el('span', { className: 'nrs-count', textContent: String(r.count) }),
-        ]));
+        ]);
+        row.dataset.star = String(r.star);
+        row.addEventListener('click', () => toggleStar(r.star));
+        dist.append(row);
       }
       panel.append(dist);
       if (sum.none > 0) {
         panel.append(el('div', { className: 'nrs-help', textContent: `별점 없음 ${sum.none}개 · 2026년 7월 이전 리뷰` }));
       }
     }
-    const box = el('input', { type: 'checkbox', className: 'nrs-low' });
-    box.addEventListener('change', () => setLowOnly(box.checked));
+    const clear = el('button', { type: 'button', className: 'nrs-clear', textContent: '전체 보기' });
+    clear.addEventListener('click', () => { filterStars.clear(); applyFilter(); });
+    const tip = el('span', { className: 'nrs-tip', textContent: '막대를 눌러 원하는 별점만 볼 수 있어요' });
     const right = el('div', { className: 'nrs-actions' });
     if (reason === 'target' || reason === 'stall') {
       const more = el('button', { type: 'button', className: 'nrs-more', textContent: `${STEP}개 더 불러오기` });
@@ -155,7 +165,7 @@
     reset.addEventListener('click', resetToOriginal);
     right.append(reset);
     panel.append(el('div', { className: 'nrs-controls' }, [
-      el('label', {}, [box, ' 1~2점만 보기']),
+      el('div', { className: 'nrs-left' }, ratings.length ? [tip, clear] : []),
       right,
     ]));
     return panel;
@@ -189,6 +199,7 @@
     const panel = buildPanel(ratings, reason);
     ul.before(panel);
     activePath = location.pathname;
+    applyFilter();
     watch(ul);
     scrollToPanel(panel);
   }
@@ -232,6 +243,7 @@
     if (observer) { observer.disconnect(); observer = null; }
     activePath = null;
     prevSortArea = null;
+    filterStars.clear();
     restore();
   }
 
@@ -242,21 +254,35 @@
     if (prev) document.querySelector(`a[data-nlog-area="${prev}"]`)?.click();
   }
 
-  function setLowOnly(on) {
+  function toggleStar(star) {
+    if (filterStars.has(star)) filterStars.delete(star);
+    else filterStars.add(star);
+    applyFilter();
+  }
+
+  // 고른 별점 칸만 보이게 한다 (아무것도 안 골랐으면 전체). 광고·별점 없음은 필터 중엔 숨긴다.
+  function applyFilter() {
     const ul = document.querySelector(LIST_SEL);
-    if (!ul || !ul.classList.contains('nrs-sorted')) return;
-    let lowCount = 0;
+    const panel = document.getElementById('nrs-panel');
+    if (!ul || !ul.classList.contains('nrs-sorted') || !panel) return;
+    const on = filterStars.size > 0;
+    let shown = 0;
     for (const li of ul.children) {
       const r = li.dataset.nrsRating;
-      const low = r !== undefined && r !== '' && r !== 'ad' && Number(r) < 3;
-      if (low) lowCount++;
-      li.classList.toggle('nrs-hidden', on && !low);
+      const bucket = r === undefined || r === '' || r === 'ad' ? null : NRS.ratingBucket(Number(r));
+      const visible = !on || (bucket !== null && filterStars.has(bucket));
+      if (visible && bucket !== null) shown++;
+      li.classList.toggle('nrs-hidden', !visible);
     }
-    const panel = document.getElementById('nrs-panel');
-    if (!panel) return;
+    for (const row of panel.querySelectorAll('.nrs-row')) {
+      const sel = filterStars.has(Number(row.dataset.star));
+      row.classList.toggle('nrs-selected', sel);
+      row.setAttribute('aria-pressed', String(sel));
+    }
+    panel.classList.toggle('nrs-filtering', on);
     panel.querySelector('.nrs-empty')?.remove();
-    if (on && lowCount === 0) {
-      panel.append(el('div', { className: 'nrs-empty', textContent: '불러온 리뷰 중 1~2점 리뷰가 없어요' }));
+    if (on && shown === 0) {
+      panel.append(el('div', { className: 'nrs-empty', textContent: '선택한 별점의 리뷰가 없어요' }));
     }
   }
 
@@ -278,6 +304,7 @@
 
   function onButton() {
     dismissHint();
+    filterStars.clear();
     target = STEP;
     return run();
   }
@@ -305,16 +332,18 @@
           e.classList.add('nrs-loading');
           e.replaceChildren(el('span', { className: 'nrs-bar' }), el('span', { className: 'nrs-label' }));
         }
-        e.querySelector('.nrs-bar').style.width = `${(shown * 100).toFixed(1)}%`;
+        e.querySelector('.nrs-bar').style.transform = `scaleX(${shown.toFixed(3)})`;
         e.querySelector('.nrs-label').textContent = label;
       }
     };
+    // 200ms마다 목표값만 정하고, 실제 움직임은 CSS transition(transform)이 맡는다.
+    // transform 애니메이션은 페이지가 리뷰를 그리느라 바쁠 때도 끊기지 않는다.
     const timer = setInterval(() => {
       const cap = Math.min(0.97, real + stepRatio * 0.9);
-      if (shown < real) shown += (real - shown) * 0.2 + 0.002;
-      else if (shown < cap) shown += (cap - shown) * 0.03;
+      if (shown < real) shown = real;
+      else if (shown < cap) shown += (cap - shown) * 0.12;
       paint();
-    }, 50);
+    }, 200);
     const progress = (text, ratio) => {
       label = text;
       real = Math.max(real, Math.max(0, Math.min(1, ratio)));
@@ -322,8 +351,10 @@
     };
     busy = true;
     const keepPrev = prevSortArea;
+    const keepFilter = [...filterStars];
     teardown();
     prevSortArea = keepPrev;
+    keepFilter.forEach((x) => filterStars.add(x));
     const myGen = gen;
     const path = location.pathname;
     const cancelled = () => gen !== myGen || location.pathname !== path;

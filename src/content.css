@@ -17,11 +17,6 @@
 }
 ul.nrs-sorted { display: flex !important; flex-direction: column !important; }
 .nrs-hidden { display: none !important; }
-#nrs-panel input.nrs-low {
-  appearance: auto !important; -webkit-appearance: checkbox !important;
-  display: inline-block !important; position: static !important; opacity: 1 !important;
-  width: 16px !important; height: 16px !important; margin: 0 4px 0 0 !important; vertical-align: middle;
-}
 #nrs-panel .nrs-help { margin: -2px 0 10px; font-size: 12px; color: #777; line-height: 1.5; }
 #nrs-hint {
   position: fixed; right: 16px; bottom: 16px; z-index: 2147483000;
@@ -48,7 +43,22 @@ ul.nrs-sorted { display: flex !important; flex-direction: column !important; }
   overflow: hidden; background: #ffc9b9; color: #fff; border-color: #ff5a36; opacity: 1;
 }
 #nrs-panel .nrs-more.nrs-loading { position: relative; }
-.nrs-loading .nrs-bar { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: #ff5a36; transition: width .1s linear; }
+.nrs-loading .nrs-bar {
+  position: absolute; left: 0; top: 0; bottom: 0; width: 100%; background: #ff5a36;
+  transform: scaleX(0); transform-origin: left center; transition: transform .45s cubic-bezier(.25,.8,.35,1);
+  overflow: hidden; will-change: transform;
+}
+/* 진행 중임을 보여 주는 은은한 광택. 막대가 잠깐 멈춰도 살아 있는 느낌을 준다. */
+.nrs-loading .nrs-bar::after {
+  content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 40%;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,.35), transparent);
+  animation: nrs-sheen 1.2s linear infinite; will-change: transform;
+}
+@keyframes nrs-sheen { from { transform: translateX(-100%); } to { transform: translateX(260%); } }
+@media (prefers-reduced-motion: reduce) {
+  .nrs-loading .nrs-bar { transition: none; }
+  .nrs-loading .nrs-bar::after { animation: none; }
+}
 .nrs-loading .nrs-label { position: relative; }
 
 /* 별점 분포 막대 */
@@ -62,3 +72,20 @@ ul.nrs-sorted { display: flex !important; flex-direction: column !important; }
 #nrs-panel .nrs-s1 .nrs-fill, #nrs-panel .nrs-s2 .nrs-fill { background: #f23d2e; }
 #nrs-panel .nrs-s3 .nrs-fill { background: #ffb199; }
 #nrs-panel .nrs-zero .nrs-count, #nrs-panel .nrs-zero .nrs-star { color: #c4c4c4; }
+
+/* 분포 막대 = 별점 필터 버튼 */
+#nrs-panel button.nrs-row {
+  width: 100%; margin: 0; padding: 2px 4px; border: 0; border-radius: 6px; background: none;
+  font: inherit; text-align: left; cursor: pointer;
+}
+#nrs-panel button.nrs-row:hover:not(:disabled) { background: #fff; }
+#nrs-panel button.nrs-row:disabled { cursor: default; }
+#nrs-panel button.nrs-row.nrs-selected { background: #fff; box-shadow: inset 0 0 0 1.5px #ff5a36; }
+#nrs-panel.nrs-filtering button.nrs-row:not(.nrs-selected) { opacity: .45; }
+#nrs-panel .nrs-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
+#nrs-panel .nrs-tip { font-size: 12px; color: #999; }
+#nrs-panel .nrs-clear {
+  display: none; padding: 4px 10px; border: 1px solid #ccc; border-radius: 4px; background: #fff; cursor: pointer; font-size: 12px;
+}
+#nrs-panel.nrs-filtering .nrs-tip { display: none; }
+#nrs-panel.nrs-filtering .nrs-clear { display: inline-block; }

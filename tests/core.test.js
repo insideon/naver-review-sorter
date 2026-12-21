@@ -55,3 +55,12 @@ test('distributionRows: 1~5점 막대 비율 (가장 많은 칸 = 1)', () => {
   assert.deepEqual(rows.map((r) => r.ratio), [0.5, 0, 0, 0.5, 1]);
   assert.deepEqual(distributionRows(summarize([null])).map((r) => r.ratio), [0, 0, 0, 0, 0]);
 });
+
+test('ratingBucket: 필터용 별점 칸 (소수는 내림, 0.5는 1칸)', () => {
+  const { ratingBucket } = require('../src/core.js');
+  assert.equal(ratingBucket(1), 1);
+  assert.equal(ratingBucket(2.5), 2);
+  assert.equal(ratingBucket(0.5), 1);
+  assert.equal(ratingBucket(5), 5);
+  assert.equal(ratingBucket(null), null);
+});

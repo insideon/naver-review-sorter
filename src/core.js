@@ -57,6 +57,12 @@
     return `최근 리뷰 ${n}개 기준`;
   }
 
+  // 필터·분포에서 쓰는 별점 칸: 소수는 내림, 1~5로 자름. 별점 없음은 null.
+  function ratingBucket(r) {
+    if (r === null || r === undefined || Number.isNaN(r)) return null;
+    return Math.min(5, Math.max(1, Math.floor(r)));
+  }
+
   // 별점 분포 막대용. ratio는 가장 많은 칸을 1로 둔 상대 길이.
   function distributionRows(s) {
     const max = Math.max(1, s[1], s[2], s[3], s[4], s[5]);
@@ -66,7 +72,7 @@
 
   const api = {
     parseRatingText, computeOrder, summarize, formatSummary, shouldShowHint,
-    endsWithStarlessRun, formatScope, distributionRows,
+    endsWithStarlessRun, formatScope, distributionRows, ratingBucket,
   };
   globalThis.NRS = api;
   if (typeof module !== 'undefined') module.exports = api;
