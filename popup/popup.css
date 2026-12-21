@@ -1,0 +1,10 @@
+body { width: 290px; margin: 0; padding: 16px; font-family: 'Apple SD Gothic Neo', -apple-system, sans-serif; color: #222; font-size: 13px; }
+header { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+h1 { margin: 0; font-size: 15px; }
+ol { margin: 0 0 10px; padding-left: 20px; line-height: 1.9; }
+.pill { display: inline-block; padding: 1px 8px; border-radius: 10px; background: #ff5a36; color: #fff; font-size: 12px; font-weight: 700; }
+.tip { margin: 0 0 14px; padding: 8px 10px; border-radius: 8px; background: #fff4ef; color: #555; font-size: 12px; line-height: 1.5; }
+.open { display: block; padding: 10px; border-radius: 8px; background: #ff5a36; color: #fff; text-align: center; font-weight: 700; text-decoration: none; }
+.open:hover { background: #f23d2e; }
+footer { margin-top: 12px; font-size: 11px; color: #999; text-align: center; }
+footer a { color: #999; }

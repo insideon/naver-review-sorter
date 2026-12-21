@@ -37,7 +37,13 @@
     return parts.join(' · ');
   }
 
-  const api = { parseRatingText, computeOrder, summarize, formatSummary };
+  // 가게 상세 페이지(/업종/숫자ID/...)이면서 리뷰 탭이 아닐 때만 안내를 띄운다.
+  function shouldShowHint(pathname) {
+    const p = String(pathname || '');
+    return /^\/[a-z]+\/\d+(\/|$)/.test(p) && !p.includes('/review/');
+  }
+
+  const api = { parseRatingText, computeOrder, summarize, formatSummary, shouldShowHint };
   globalThis.NRS = api;
   if (typeof module !== 'undefined') module.exports = api;
 })();

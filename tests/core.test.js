@@ -21,3 +21,13 @@ test('summarize/formatSummary', () => {
   assert.equal(formatSummary(s), '1점 2 · 2점 0 · 3점 0 · 4점 1 · 5점 1 · 별점 없음 1');
   assert.equal(formatSummary(summarize([2])), '1점 0 · 2점 1 · 3점 0 · 4점 0 · 5점 0');
 });
+
+test('shouldShowHint: 가게 상세의 리뷰 탭 밖에서만', () => {
+  const { shouldShowHint } = require('../src/core.js');
+  assert.equal(shouldShowHint('/restaurant/1722443845/home'), true);
+  assert.equal(shouldShowHint('/restaurant/1722443845/menu/list'), true);
+  assert.equal(shouldShowHint('/restaurant/1722443845'), true);
+  assert.equal(shouldShowHint('/restaurant/1722443845/review/visitor'), false);
+  assert.equal(shouldShowHint('/restaurant/list'), false);
+  assert.equal(shouldShowHint('/'), false);
+});

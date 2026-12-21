@@ -19,6 +19,24 @@
   let observer = null;
   let activePath = null;
 
+  // "리뷰 탭 안내를 닫았음" 표시 하나만 확장 전용 저장소에 둔다 (외부 전송 없음).
+  // chrome.storage가 없는 환경(테스트용 페이지 주입)에서는 메모리에만 둔다.
+  const HINT_KEY = 'hintDismissed';
+  const mem = {};
+  const hasStorage = () => typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local;
+  const store = {
+    async get(k) {
+      try { if (hasStorage()) return (await chrome.storage.local.get(k))[k]; } catch (e) { /* 무시 */ }
+      return mem[k];
+    },
+    async set(k, v) {
+      try { if (hasStorage()) { await chrome.storage.local.set({ [k]: v }); return; } } catch (e) { /* 무시 */ }
+      mem[k] = v;
+    },
+  };
+  let hintDismissed = null; // 저장소를 읽기 전에는 null → 안내를 띄우지 않는다
+  store.get(HINT_KEY).then((v) => { hintDismissed = !!v; });
+
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const isReviewPage = () => location.pathname.includes('/review/');
 
@@ -72,10 +90,12 @@
     if (ratings.length === 0) {
       panel.append(el('div', { className: 'nrs-summary', textContent: '리뷰가 없어요' }));
     } else {
-      panel.append(el('div', {
-        className: 'nrs-summary',
-        textContent: NRS.formatSummary(NRS.summarize(ratings)),
-      }));
+      const sum = NRS.summarize(ratings);
+      panel.append(el('div', { className: 'nrs-summary', textContent: NRS.formatSummary(sum) }));
+      const tips = [];
+      if (sum.none > 0) tips.push('별점 없음은 2026년 7월 이전 리뷰예요 (당시엔 별점이 없었어요).');
+      tips.push('최근 단점을 보려면 위에서 최신순을 고른 뒤 버튼을 다시 누르세요.');
+      panel.append(el('div', { className: 'nrs-help', textContent: tips.join(' ') }));
     }
     const box = el('input', { type: 'checkbox', className: 'nrs-low' });
     box.addEventListener('change', () => setLowOnly(box.checked));
@@ -170,6 +190,7 @@
 
   async function onButton() {
     if (busy) return;
+    dismissHint();
     const btnNow = () => document.getElementById('nrs-btn');
     busy = true;
     teardown();
@@ -202,6 +223,43 @@
     }
   }
 
-  syncButton();
-  setInterval(syncButton, 1000);
+  function findReviewTab() {
+    return [...document.querySelectorAll('a[role="tab"], [role="tab"]')]
+      .find((a) => a.textContent.trim() === '리뷰') || null;
+  }
+
+  function dismissHint() {
+    hintDismissed = true;
+    store.set(HINT_KEY, true);
+    document.getElementById('nrs-hint')?.remove();
+  }
+
+  // 가게 페이지인데 리뷰 탭이 아닐 때, 어디서 쓰는지 알려 주는 작은 안내.
+  function syncHint() {
+    const show = hintDismissed === false && NRS.shouldShowHint(location.pathname) && !!findReviewTab();
+    let hint = document.getElementById('nrs-hint');
+    if (show && !hint) {
+      const go = el('button', { type: 'button', className: 'nrs-hint-go', textContent: '리뷰 보기' });
+      go.addEventListener('click', () => findReviewTab()?.click());
+      const close = el('button', { type: 'button', className: 'nrs-hint-close', textContent: '×', title: '다시 보지 않기' });
+      close.setAttribute('aria-label', '안내 닫기');
+      close.addEventListener('click', dismissHint);
+      hint = el('div', { id: 'nrs-hint' }, [
+        el('span', { className: 'nrs-hint-text', textContent: '리뷰 탭에서 별점 낮은 순으로 볼 수 있어요' }),
+        go,
+        close,
+      ]);
+      document.body.append(hint);
+    } else if (!show && hint) {
+      hint.remove();
+    }
+  }
+
+  function tick() {
+    syncButton();
+    syncHint();
+  }
+
+  tick();
+  setInterval(tick, 1000);
 })();
