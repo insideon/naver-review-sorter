@@ -5,7 +5,10 @@
   window.__nrsLoaded = true;
 
   const NRS = globalThis.NRS;
-  const MAX_REVIEWS = 150;
+  const STEP = 100;            // 한 번에 불러올 리뷰 수 (처음, 그리고 "더 불러오기"마다)
+  const STARLESS_RUN = 10;     // 최신순에서 끝의 이만큼이 모두 별점 없음이면 별점 도입 이전 구간
+  const SORT_SEL = 'a[data-nlog-area^="plc_rrv.sort"]';
+  const SORT_RECENT_SEL = 'a[data-nlog-area="plc_rrv.sortrecent"]';
   const LIST_SEL = '#_review_list';
   const ITEM_SEL = '#_review_list > li[data-review-id]';
   const MORE_SEL = 'a[data-nlog-area="plc_rrv.more"]';
@@ -18,6 +21,8 @@
   let hiddenMore = null;
   let observer = null;
   let activePath = null;
+  let target = STEP;           // 이번에 불러올 목표 개수
+  let prevSortArea = null;     // 확장이 최신순으로 바꿨다면, 사용자가 원래 보던 정렬 버튼의 data-nlog-area
 
   // "리뷰 탭 안내를 닫았음" 표시 하나만 확장 전용 저장소에 둔다 (외부 전송 없음).
   // chrome.storage가 없는 환경(테스트용 페이지 주입)에서는 메모리에만 둔다.
@@ -52,18 +57,44 @@
     return el ? NRS.parseRatingText(el.textContent) : null;
   }
 
-  // 취소되면 null을 돌려준다 (gen 변경 또는 페이지 이동).
+  const isRecentSort = () => document.querySelector(SORT_RECENT_SEL)?.getAttribute('aria-selected') === 'true';
+  const loadedRatings = () => [...document.querySelectorAll(ITEM_SEL)].map(getRating);
+
+  // 네이버 정렬을 최신순으로 바꾼다. 원래 정렬은 prevSortArea에 기억한다.
+  // 정렬 버튼이 없으면 그대로 진행한다. 취소되면 false.
+  async function ensureRecentSort(cancelled) {
+    const recent = document.querySelector(SORT_RECENT_SEL);
+    if (!recent || isRecentSort()) return true;
+    const selected = [...document.querySelectorAll(SORT_SEL)].find((a) => a.getAttribute('aria-selected') === 'true');
+    const oldUl = document.querySelector(LIST_SEL);
+    recent.click();
+    const start = Date.now();
+    while (Date.now() - start < STALL_MS) {
+      await sleep(POLL_MS);
+      if (cancelled()) return false;
+      const ul = document.querySelector(LIST_SEL);
+      if (isRecentSort() && ul && ul !== oldUl && ul.querySelector(':scope > li[data-review-id]')) break;
+    }
+    if (isRecentSort() && selected) prevSortArea = selected.dataset.nlogArea;
+    return !cancelled();
+  }
+
+  // {n, reason}을 돌려주고, 취소되면 null (gen 변경 또는 페이지 이동).
+  // reason: 'target' | 'end' | 'starless' | 'stall'
   async function loadReviews(max, onProgress) {
     const myGen = gen;
     const path = location.pathname;
     const cancelled = () => gen !== myGen || location.pathname !== path;
     const count = () => document.querySelectorAll(ITEM_SEL).length;
+    const reachedStarless = () => isRecentSort() && NRS.endsWithStarlessRun(loadedRatings(), STARLESS_RUN);
     let n = count();
     onProgress(n);
+    let reason = 'target';
     while (n < max) {
       if (cancelled()) return null;
+      if (reachedStarless()) { reason = 'starless'; break; }
       const more = document.querySelector(MORE_SEL);
-      if (!more) break;
+      if (!more) { reason = 'end'; break; }
       more.click();
       const start = Date.now();
       let grew = false;
@@ -74,9 +105,11 @@
         if (c > n) { n = c; grew = true; break; }
       }
       onProgress(Math.min(n, max));
-      if (!grew) break;
+      if (!grew) { reason = 'stall'; break; }
     }
-    return cancelled() ? null : n;
+    if (reason === 'target' && reachedStarless()) reason = 'starless';
+    if (reason === 'target' && !document.querySelector(MORE_SEL)) reason = 'end';
+    return cancelled() ? null : { n, reason };
   }
 
   function el(tag, props, children) {
@@ -85,30 +118,37 @@
     return e;
   }
 
-  function buildPanel(ratings) {
+  function buildPanel(ratings, reason) {
     const panel = el('div', { id: 'nrs-panel' });
     if (ratings.length === 0) {
       panel.append(el('div', { className: 'nrs-summary', textContent: '리뷰가 없어요' }));
     } else {
       const sum = NRS.summarize(ratings);
+      panel.append(el('div', { className: 'nrs-scope', textContent: NRS.formatScope(ratings.length, reason, ratings.length - sum.none) }));
       panel.append(el('div', { className: 'nrs-summary', textContent: NRS.formatSummary(sum) }));
-      const tips = [];
-      if (sum.none > 0) tips.push('별점 없음은 2026년 7월 이전 리뷰예요 (당시엔 별점이 없었어요).');
-      tips.push('최근 단점을 보려면 위에서 최신순을 고른 뒤 버튼을 다시 누르세요.');
-      panel.append(el('div', { className: 'nrs-help', textContent: tips.join(' ') }));
+      if (sum.none > 0) {
+        panel.append(el('div', { className: 'nrs-help', textContent: '별점 없음은 2026년 7월 이전 리뷰예요 (당시엔 별점이 없었어요).' }));
+      }
     }
     const box = el('input', { type: 'checkbox', className: 'nrs-low' });
     box.addEventListener('change', () => setLowOnly(box.checked));
+    const right = el('div', { className: 'nrs-actions' });
+    if (reason === 'target' || reason === 'stall') {
+      const more = el('button', { type: 'button', className: 'nrs-more', textContent: `${STEP}개 더 불러오기` });
+      more.addEventListener('click', loadMore);
+      right.append(more);
+    }
     const reset = el('button', { type: 'button', className: 'nrs-reset', textContent: '원래 순서로' });
-    reset.addEventListener('click', teardown);
+    reset.addEventListener('click', resetToOriginal);
+    right.append(reset);
     panel.append(el('div', { className: 'nrs-controls' }, [
       el('label', {}, [box, ' 1~2점만 보기']),
-      reset,
+      right,
     ]));
     return panel;
   }
 
-  function applySort() {
+  function applySort(reason) {
     const ul = document.querySelector(LIST_SEL);
     if (!ul) return;
     restore();
@@ -133,11 +173,37 @@
       hiddenMore.classList.add('nrs-hidden');
     }
 
-    const panel = buildPanel(ratings);
+    const panel = buildPanel(ratings, reason);
     ul.before(panel);
     activePath = location.pathname;
     watch(ul);
-    panel.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    scrollToPanel(panel);
+  }
+
+  // 지금 화면 위쪽을 덮고 있는 고정 영역(네이버 상단 탭·필터)의 아래쪽 끝 위치.
+  function coveredTop() {
+    const bars = [];
+    for (const e of document.querySelectorAll('body *')) {
+      if (e.id === 'nrs-btn' || e.id === 'nrs-hint') continue;
+      const pos = getComputedStyle(e).position;
+      if (pos !== 'fixed' && pos !== 'sticky') continue;
+      const r = e.getBoundingClientRect();
+      if (r.height > 0 && r.height < innerHeight / 2) bars.push(r);
+    }
+    bars.sort((a, b) => a.top - b.top);
+    let cov = 0;
+    for (const r of bars) if (r.top <= cov + 2) cov = Math.max(cov, r.bottom);
+    return cov;
+  }
+
+  // 네이버 상단 메뉴는 스크롤해야 화면 위에 달라붙으므로, 스크롤한 뒤 가린 만큼 다시 맞춘다.
+  async function scrollToPanel(panel) {
+    for (let i = 0; i < 4; i++) {
+      const delta = panel.getBoundingClientRect().top - coveredTop() - 12;
+      if (Math.abs(delta) < 4) break;
+      scrollBy(0, delta);
+      await sleep(250);
+    }
   }
 
   // 네이버가 목록을 다시 그리면(정렬 탭 변경 등) 정렬 상태가 어긋나므로 정리한다.
@@ -147,11 +213,20 @@
     if (ul.parentElement) observer.observe(ul.parentElement, { childList: true });
   }
 
+  // 정렬 상태를 모두 정리한다. 네이버가 다시 그리거나 페이지를 떠날 때도 불린다.
   function teardown() {
     gen++;
     if (observer) { observer.disconnect(); observer = null; }
     activePath = null;
+    prevSortArea = null;
     restore();
+  }
+
+  // "원래 순서로": 정렬을 풀고, 확장이 최신순으로 바꿨다면 원래 정렬로 되돌린다.
+  function resetToOriginal() {
+    const prev = prevSortArea;
+    teardown();
+    if (prev) document.querySelector(`a[data-nlog-area="${prev}"]`)?.click();
   }
 
   function setLowOnly(on) {
@@ -188,23 +263,79 @@
     document.getElementById('nrs-panel')?.remove();
   }
 
-  async function onButton() {
-    if (busy) return;
+  function onButton() {
     dismissHint();
+    target = STEP;
+    return run();
+  }
+
+  function loadMore() {
+    target = document.querySelectorAll(ITEM_SEL).length + STEP;
+    return run();
+  }
+
+  // 최신순으로 바꾸고 → target개까지 불러오고 → 별점 낮은순으로 정렬한다.
+  async function run() {
+    if (busy) return;
     const btnNow = () => document.getElementById('nrs-btn');
+    // 숫자 대신 버튼 안에 진행 막대를 채운다. 리뷰는 10개씩 들어와 실제 진행(real)이 계단식이라,
+    // 화면에 보이는 값(shown)은 매 프레임 조금씩 따라가고, 다음 계단 직전까지는 천천히 미리 차오르게 한다.
+    let real = 0;
+    let shown = 0;
+    let stepRatio = 0.1;
+    let label = '';
+    const targets = () => [btnNow(), document.querySelector('#nrs-panel .nrs-more')].filter(Boolean);
+    const paint = () => {
+      for (const e of targets()) {
+        if (!e.classList.contains('nrs-loading')) {
+          e.disabled = true;
+          e.classList.add('nrs-loading');
+          e.replaceChildren(el('span', { className: 'nrs-bar' }), el('span', { className: 'nrs-label' }));
+        }
+        e.querySelector('.nrs-bar').style.width = `${(shown * 100).toFixed(1)}%`;
+        e.querySelector('.nrs-label').textContent = label;
+      }
+    };
+    const timer = setInterval(() => {
+      const cap = Math.min(0.97, real + stepRatio * 0.9);
+      if (shown < real) shown += (real - shown) * 0.2 + 0.002;
+      else if (shown < cap) shown += (cap - shown) * 0.03;
+      paint();
+    }, 50);
+    const progress = (text, ratio) => {
+      label = text;
+      real = Math.max(real, Math.max(0, Math.min(1, ratio)));
+      paint();
+    };
     busy = true;
+    const keepPrev = prevSortArea;
     teardown();
+    prevSortArea = keepPrev;
     const myGen = gen;
+    const path = location.pathname;
+    const cancelled = () => gen !== myGen || location.pathname !== path;
     try {
-      const n = await loadReviews(MAX_REVIEWS, (k) => {
-        const b = btnNow();
-        if (b) { b.disabled = true; b.textContent = `불러오는 중 ${k}/${MAX_REVIEWS}`; }
-      });
-      if (n !== null && gen === myGen) applySort();
+      const base = document.querySelectorAll(ITEM_SEL).length;
+      progress('리뷰 불러오는 중', 0.03);
+      if (!(await ensureRecentSort(cancelled))) return;
+      const start = document.querySelectorAll(ITEM_SEL).length;
+      const from = Math.min(base, start);
+      stepRatio = 10 / Math.max(10, target - from);
+      const res = await loadReviews(target, (k) => progress('리뷰 불러오는 중', (k - from) / Math.max(1, target - from)));
+      if (res !== null && gen === myGen) {
+        progress('리뷰 불러오는 중', 1);
+        await sleep(300); // 게이지가 끝까지 차는 걸 보여 준 뒤 결과를 띄운다
+        if (gen === myGen) applySort(res.reason);
+      }
     } finally {
+      clearInterval(timer);
       busy = false;
       const b = btnNow();
-      if (b) { b.disabled = false; b.textContent = '별점 낮은순'; }
+      if (b) {
+        b.disabled = false;
+        b.classList.remove('nrs-loading');
+        b.textContent = '별점 낮은순';
+      }
     }
   }
 

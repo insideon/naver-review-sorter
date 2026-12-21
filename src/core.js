@@ -43,7 +43,24 @@
     return /^\/[a-z]+\/\d+(\/|$)/.test(p) && !p.includes('/review/');
   }
 
-  const api = { parseRatingText, computeOrder, summarize, formatSummary, shouldShowHint };
+  // 최신순으로 불러올 때 끝의 k개가 모두 별점 없음이면, 별점 도입(2026-07) 이전 구간에 들어선 것.
+  function endsWithStarlessRun(ratings, k) {
+    if (ratings.length < k) return false;
+    return ratings.slice(-k).every((r) => r === null);
+  }
+
+  // reason: 'target'(목표 개수 도달) | 'end'(더 없음) | 'starless'(별점 없는 구간 도달) | 'stall'(응답 없음)
+  // rated: 불러온 것 중 별점이 있는 리뷰 수 ('starless'일 때 사용)
+  function formatScope(n, reason, rated) {
+    if (reason === 'end') return `리뷰 ${n}개 전체 기준`;
+    if (reason === 'starless') return `별점이 있는 리뷰 ${rated}개 전체 기준`;
+    return `최근 리뷰 ${n}개 기준`;
+  }
+
+  const api = {
+    parseRatingText, computeOrder, summarize, formatSummary, shouldShowHint,
+    endsWithStarlessRun, formatScope,
+  };
   globalThis.NRS = api;
   if (typeof module !== 'undefined') module.exports = api;
 })();

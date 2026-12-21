@@ -31,3 +31,18 @@ test('shouldShowHint: 가게 상세의 리뷰 탭 밖에서만', () => {
   assert.equal(shouldShowHint('/restaurant/list'), false);
   assert.equal(shouldShowHint('/'), false);
 });
+
+test('endsWithStarlessRun: 끝의 k개가 모두 별점 없음', () => {
+  const { endsWithStarlessRun } = require('../src/core.js');
+  assert.equal(endsWithStarlessRun([5, 4, null, null, null], 3), true);
+  assert.equal(endsWithStarlessRun([5, null, 4, null, null], 3), false);
+  assert.equal(endsWithStarlessRun([null, null], 3), false); // k개보다 적으면 판단하지 않음
+});
+
+test('formatScope: 몇 개 기준인지 알려 주는 문구', () => {
+  const { formatScope } = require('../src/core.js');
+  assert.equal(formatScope(100, 'target'), '최근 리뷰 100개 기준');
+  assert.equal(formatScope(37, 'end'), '리뷰 37개 전체 기준');
+  assert.equal(formatScope(20, 'starless', 1), '별점이 있는 리뷰 1개 전체 기준');
+  assert.equal(formatScope(60, 'stall'), '최근 리뷰 60개 기준');
+});

@@ -37,3 +37,16 @@ ul.nrs-sorted { display: flex !important; flex-direction: column !important; }
 #nrs-hint .nrs-hint-close {
   width: 22px; height: 22px; border: 0; background: none; color: #999; font-size: 16px; cursor: pointer; line-height: 1;
 }
+#nrs-panel .nrs-scope { font-size: 12px; color: #ff5a36; font-weight: 700; margin-bottom: 4px; }
+#nrs-panel .nrs-actions { display: flex; gap: 6px; }
+#nrs-panel .nrs-more {
+  padding: 4px 10px; border: 1px solid #ff5a36; border-radius: 4px; background: #fff; color: #ff5a36; cursor: pointer; font-weight: 700;
+}
+#nrs-panel .nrs-more:disabled { opacity: .6; cursor: progress; }
+/* 떠 있는 버튼은 position: fixed를 유지해야 한다 (fixed도 막대의 기준 위치가 된다). */
+#nrs-btn.nrs-loading, #nrs-panel .nrs-more.nrs-loading {
+  overflow: hidden; background: #ffc9b9; color: #fff; border-color: #ff5a36; opacity: 1;
+}
+#nrs-panel .nrs-more.nrs-loading { position: relative; }
+.nrs-loading .nrs-bar { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: #ff5a36; transition: width .1s linear; }
+.nrs-loading .nrs-label { position: relative; }
