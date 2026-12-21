@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><title>예시 식당 리뷰 (데모)</title>
+<style>
+body{margin:0;font-family:'Apple SD Gothic Neo',sans-serif;color:#222;background:#fff}
+header{padding:20px 32px 12px;border-bottom:1px solid #eee}
+header h1{margin:0;font-size:22px}header p{margin:6px 0 0;color:#888;font-size:13px}
+.sort{padding:12px 32px;font-size:13px;color:#555}
+ul{list-style:none;margin:0;padding:0 16px}
+li{padding:16px;border-bottom:1px solid #f0f0f0}
+.who{display:flex;align-items:center;gap:10px;font-size:13px;color:#666}
+.av{width:32px;height:32px;border-radius:50%;background:#ddd}
+.rate::before{content:"★ "}.rate{margin:8px 0 4px;color:#ff5a36;font-weight:700;font-size:14px}
+.blind{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.txt{font-size:15px;line-height:1.55}
+.more{display:block;margin:16px 32px 40px;padding:12px;text-align:center;border:1px solid #ddd;border-radius:6px;color:#333;text-decoration:none}
+</style></head><body>
+<header><h1>예시 식당</h1><p>데모 페이지 · 가상의 가게와 리뷰입니다</p></header>
+<div class="sort">• 추천순 · 최신순</div>
+<ul id="_review_list"></ul>
+<div><a href="#" role="button" class="more" data-nlog-area="plc_rrv.more">펼쳐서 더보기</a></div>
+<script>
+const R=[[5,'고기 질이 정말 좋아요. 직원분들도 친절하고 다음에 또 올게요.'],[4,'맛있게 먹었어요. 다만 주차가 조금 불편했어요.'],[5,'기념일에 방문했는데 분위기가 좋아서 만족스러웠어요.'],[2,'음식은 괜찮았는데 환기가 잘 안 돼서 옷에 냄새가 많이 뱄어요.'],[5,'된장찌개가 특히 맛있어요. 점심 특선 추천합니다.'],[4,'양이 넉넉하고 반찬 리필이 잘 돼요.'],[5,'단체 모임 하기 좋아요. 룸이 넓어요.'],[1,'40분을 기다렸는데 주문이 누락돼 있었어요. 말씀드려도 사과가 없어서 아쉬웠어요.'],[5,'가성비 좋은 곳이에요.'],[4,'전체적으로 무난하게 맛있어요.'],
+[3,'맛은 무난한데 가격에 비해 양이 적은 편이에요.'],[5,'부모님 모시고 왔는데 좋아하셨어요.'],[5,'직원분이 고기를 직접 구워 주셔서 편했어요.'],[2,'주말 저녁엔 웨이팅이 1시간 넘게 걸려요. 예약이 안 되니 참고하세요.'],[4,'깔끔하고 맛있어요.'],[5,'냉면이 시원하고 맛있어요.'],[5,'재방문 의사 있어요.'],[4,'고기는 맛있는데 밑반찬이 조금 아쉬워요.'],[5,'회식 장소로 추천합니다.'],[1,'테이블이 끈적하고 수저에 물때가 있었어요. 위생 관리가 필요해 보여요.'],
+[5,'항상 맛있어요.'],[4,'점심 메뉴 구성이 좋아요.'],[5,'친절하고 깨끗해요.'],[3,'음식은 괜찮지만 매장이 많이 시끄러워요.'],[5,'최고예요.'],[5,'와인 페어링이 좋았어요.'],[4,'맛있어요.'],[5,'분위기 좋아요.'],[2,'예약 시간에 맞춰 갔는데 20분 넘게 자리 안내를 못 받았어요.'],[5,'또 올게요.']];
+const names='가나다라마바사아자차카타파하'.split('');
+let shown=0; const ul=document.getElementById('_review_list');
+function add(n){for(let i=0;i<n&&shown<R.length;i++,shown++){const[r,t]=R[shown];const li=document.createElement('li');li.dataset.reviewId='demo'+shown;
+li.innerHTML=`<div class="who"><div class="av"></div>방문자 ${names[shown%names.length]}${shown}</div><div class="rate"><span class="blind">별점</span>${r}<span class="blind">점</span></div><div class="txt">${t}</div>`;ul.append(li);}
+if(shown>=R.length)document.querySelector('.more').parentElement.remove();}
+add(10);
+document.querySelector('.more').addEventListener('click',e=>{e.preventDefault();setTimeout(()=>add(10),200);});
+</script></body></html>
