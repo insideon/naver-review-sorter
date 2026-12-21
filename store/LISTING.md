@@ -45,6 +45,7 @@
 | 스크린샷 2 | `screenshot-2-sorted.png` | 1280×800 |
 | 스크린샷 3 | `screenshot-3-low-only.png` | 1280×800 |
 | 작은 프로모션 타일 | `promo-small-440x280.png` | 440×280 |
+| 마키 프로모션 타일 | `promo-marquee-1400x560.png` | 1400×560 |
 
 스크린샷은 `store/demo/review/index.html`(가상의 가게·리뷰)에서 실제 확장 코드를 실행해 찍었어요.
 실존 가게의 부정적 리뷰가 공개 홍보물에 노출되지 않게 하려는 목적이에요.
