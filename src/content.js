@@ -119,7 +119,7 @@
     return e;
   }
 
-  function buildPanel(ratings, reason) {
+  function buildPanel(ratings, reason, reviews) {
     const panel = el('div', { id: 'nrs-panel' });
     if (ratings.length === 0) {
       panel.append(el('div', { className: 'nrs-summary', textContent: '리뷰가 없어요' }));
@@ -127,7 +127,8 @@
       const sum = NRS.summarize(ratings);
       const scope = NRS.formatScope(ratings.length, reason, ratings.length - sum.none);
       const share = el('button', { type: 'button', className: 'nrs-share', textContent: '공유', title: '가게 별점 요약을 복사해요. 카톡 등에 붙여넣으세요' });
-      share.addEventListener('click', () => shareSummary(share, scope, sum));
+      const qscv = NRS.qscvSummary(reviews.map((li, i) => ({ rating: ratings[i], keywords: getKeywords(li), text: getReviewText(li) })));
+      share.addEventListener('click', () => shareSummary(share, scope, sum, qscv));
       panel.append(el('div', { className: 'nrs-head' }, [el('div', { className: 'nrs-scope', textContent: scope }), share]));
       // 앱 스토어식 별점 분포. 막대를 누르면 그 별점만 보고, 여러 개를 눌러 함께 볼 수 있다.
       const dist = el('div', { className: 'nrs-dist nrs-summary' });
@@ -151,6 +152,7 @@
         dist.append(row);
       }
       panel.append(dist);
+      panel.append(buildQscv(qscv));
       if (sum.none > 0) {
         panel.append(el('div', { className: 'nrs-help', textContent: `별점 없음 ${sum.none}개 · 2026년 7월 이전 리뷰` }));
       }
@@ -192,6 +194,29 @@
     return best;
   }
 
+  // 리뷰에 방문자가 고른 키워드들 ("음식이 맛있어요" 등).
+  const KEYWORD_SEL = '[data-nlog-area="plc_rrv.keywordmore"] li';
+  const getKeywords = (li) => [...li.querySelectorAll(KEYWORD_SEL)].map((k) => k.textContent.trim()).filter(Boolean);
+
+  // 맛·서비스·청결·가성비 항목별 좋아요/아쉬워요 개수.
+  function buildQscv(qscv) {
+    const box = el('div', { className: 'nrs-qscv' });
+    box.title = '좋아요: 그 항목 키워드를 고른 리뷰 수 · 아쉬워요: 1~2점 리뷰 중 그 항목 불만이 적힌 리뷰 수 (글로 찾는 거라 가끔 틀릴 수 있어요)';
+    box.append(el('div', { className: 'nrs-qscv-head', textContent: '항목별 좋아요 · 아쉬워요' }));
+    const grid = el('div', { className: 'nrs-qscv-grid' });
+    for (const r of qscv.rows) {
+      grid.append(el('div', { className: 'nrs-qscv-cell' }, [
+        el('span', { className: 'nrs-qscv-name', textContent: `${r.icon} ${r.label}` }),
+        el('span', { className: 'nrs-qscv-nums' }, [
+          el('span', { className: 'nrs-good', textContent: `👍 ${qscv.hasKeywords ? r.good : '–'}` }),
+          el('span', { className: `nrs-bad${r.bad ? ' nrs-has' : ''}`, textContent: `👎 ${r.bad}` }),
+        ]),
+      ]));
+    }
+    box.append(grid);
+    return box;
+  }
+
   // 정렬된 순서대로 1~2점 리뷰들.
   function lowReviews() {
     return [...document.querySelectorAll(ITEM_SEL)]
@@ -218,8 +243,9 @@
     }
   }
 
-  async function shareSummary(btn, scope, sum) {
+  async function shareSummary(btn, scope, sum, qscv) {
     const text = NRS.buildShareText({
+      qscv,
       name: NRS.placeName(document.querySelector('meta[property="og:title"]')?.content),
       scope,
       sum,
@@ -265,7 +291,7 @@
       hiddenMore.classList.add('nrs-hidden');
     }
 
-    const panel = buildPanel(ratings, reason);
+    const panel = buildPanel(ratings, reason, reviews);
     ul.before(panel);
     activePath = location.pathname;
     applyFilter();

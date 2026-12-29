@@ -90,7 +90,7 @@ test('buildShareText: 이름·평균·막대 분포·아쉬운 리뷰 3개(따�
     lows: [{ rating: 1, text: '  40분을\n 기다렸어요  ' }, { rating: 1, text: long }, { rating: 2, text: '시끄러워요' }, { rating: 2, text: '네 번째는 빠짐' }],
     url: 'https://m.place.naver.com/restaurant/1/home',
   });
-  assert.equal(text, [
+  assert.equal(text.slice(0, text.indexOf('\n\n──────────')), [
     '📍 예시 식당',
     '⭐ 평균 4.1 · 최근 리뷰 100개 기준',
     '',
@@ -112,7 +112,7 @@ test('buildShareText: 이름·평균·막대 분포·아쉬운 리뷰 3개(따�
 test('buildShareText: 낮은 별점이 없고 이름·링크를 모를 때', () => {
   const { buildShareText, summarize } = require('../src/core.js');
   const text = buildShareText({ name: null, scope: '리뷰 2개 전체 기준', sum: summarize([5, 4]), lows: [], url: null });
-  assert.equal(text, [
+  assert.equal(text.slice(0, text.indexOf('\n\n──────────')), [
     '📍 이 가게',
     '⭐ 평균 4.5 · 리뷰 2개 전체 기준',
     '',
@@ -137,4 +137,72 @@ test('buildShareText: 자른 자리에 공백이 있으면 … 앞 공백을 없
   const t = `${'가'.repeat(39)} 나다라`;
   const text = buildShareText({ name: 'A', scope: 's', sum: summarize([1]), lows: [{ rating: 1, text: t }], url: null });
   assert.ok(text.includes(`★1 “${'가'.repeat(39)}…”`), text);
+});
+
+test('keywordCategories: 네이버 키워드 → 맛·서비스·청결·가성비', () => {
+  const { keywordCategories } = require('../src/core.js');
+  assert.deepEqual(keywordCategories('음식이 맛있어요'), ['Q']);
+  assert.deepEqual(keywordCategories('고기 질이 좋아요'), ['Q']);
+  assert.deepEqual(keywordCategories('재료가 신선해요'), ['Q']);
+  assert.deepEqual(keywordCategories('친절해요'), ['S']);
+  assert.deepEqual(keywordCategories('직접 잘 구워줘요'), ['S']);
+  assert.deepEqual(keywordCategories('매장이 청결해요'), ['C']);
+  assert.deepEqual(keywordCategories('화장실이 깨끗해요'), ['C']);
+  assert.deepEqual(keywordCategories('가성비가 좋아요'), ['V']);
+  assert.deepEqual(keywordCategories('양이 많아요'), ['V']);
+  assert.deepEqual(keywordCategories('비싼 만큼 가치있어요'), ['V']);
+  assert.deepEqual(keywordCategories('인테리어가 멋져요'), []);
+  assert.deepEqual(keywordCategories('단체모임 하기 좋아요'), []);
+});
+
+test('complaintCategories: 낮은 별점 본문에서 불만 항목 찾기', () => {
+  const { complaintCategories } = require('../src/core.js');
+  assert.deepEqual(complaintCategories('음식이 너무 짜고 맛없어요'), ['Q']);
+  assert.deepEqual(complaintCategories('직원이 불친절하고 40분을 기다렸어요'), ['S']);
+  assert.deepEqual(complaintCategories('테이블이 끈적하고 수저에 물때가 있었어요'), ['C']);
+  assert.deepEqual(complaintCategories('가격에 비해 양이 적은 편이에요'), ['V']);
+  assert.deepEqual(complaintCategories('비싸고 위생도 별로예요'), ['C', 'V']);
+  assert.deepEqual(complaintCategories('고기를 올려서 익지도 않는데 하기 싫은 티를 팍팍 내서'), ['Q', 'S']);
+  assert.deepEqual(complaintCategories('예약했는데 명단에 없었어요'), ['S']);
+  assert.deepEqual(complaintCategories('그냥 그랬어요'), []);
+});
+
+test('qscvSummary: 좋아요는 키워드(모든 리뷰), 아쉬워요는 1~2점 본문', () => {
+  const { qscvSummary } = require('../src/core.js');
+  const s = qscvSummary([
+    { rating: 5, keywords: ['음식이 맛있어요', '친절해요'], text: '' },
+    { rating: 4, keywords: ['음식이 맛있어요', '가성비가 좋아요', '고기 질이 좋아요'], text: '' },
+    { rating: 1, keywords: [], text: '불친절하고 맛없어요' },
+    { rating: 3, keywords: [], text: '비싸요' },          // 3점은 아쉬워요로 세지 않음
+    { rating: null, keywords: ['매장이 청결해요'], text: '' },
+  ]);
+  assert.deepEqual(s.rows.map((r) => [r.key, r.good, r.bad]), [['Q', 2, 1], ['S', 1, 1], ['C', 1, 0], ['V', 1, 0]]);
+  assert.deepEqual(s.rows.map((r) => r.label), ['맛', '서비스', '청결', '가성비']);
+  assert.equal(s.hasKeywords, true);
+  assert.equal(qscvSummary([{ rating: 1, keywords: [], text: '맛없어요' }]).hasKeywords, false);
+});
+
+test('buildShareText: 항목별 줄 (키워드 없으면 좋아요는 –)', () => {
+  const { buildShareText, summarize, qscvSummary } = require('../src/core.js');
+  const qscv = qscvSummary([{ rating: 5, keywords: ['친절해요'], text: '' }, { rating: 1, keywords: [], text: '비싸요' }]);
+  const text = buildShareText({ name: 'A', scope: 's', sum: summarize([5, 1]), lows: [], url: null, qscv });
+  assert.ok(text.includes(['📋 항목별 좋아요 · 아쉬워요', '🍽 맛 👍0 👎0', '🙋 서비스 👍1 👎0', '🧼 청결 👍0 👎0', '💰 가성비 👍0 👎1'].join('\n')), text);
+  const none = buildShareText({ name: 'A', scope: 's', sum: summarize([1]), lows: [], url: null, qscv: qscvSummary([{ rating: 1, keywords: [], text: '비싸요' }]) });
+  assert.ok(none.includes('💰 가성비 👍– 👎1'), none);
+  const omitted = buildShareText({ name: 'A', scope: 's', sum: summarize([1]), lows: [], url: null });
+  assert.ok(!omitted.includes('📋'));
+});
+
+test('buildShareText: 맨 끝에 설치 유도 문구와 스토어 링크', () => {
+  const { buildShareText, summarize, STORE_URL } = require('../src/core.js');
+  assert.equal(STORE_URL, 'https://chromewebstore.google.com/detail/nnpnidpmfojmedmdklnjljbkijghockl');
+  const text = buildShareText({ name: 'A', scope: 's', sum: summarize([5]), lows: [], url: 'https://m.place.naver.com/restaurant/1/home' });
+  assert.ok(text.endsWith([
+    '🔗 https://m.place.naver.com/restaurant/1/home',
+    '',
+    '──────────',
+    '🔍 다른 가게 리뷰도 궁금하다면?',
+    '크롬 확장 「별점 낮은순 리뷰 보기」로 단점부터 바로 확인해 보세요',
+    `👉 ${STORE_URL}`,
+  ].join('\n')), text);
 });

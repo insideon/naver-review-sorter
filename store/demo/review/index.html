@@ -12,6 +12,7 @@ li{padding:16px;border-bottom:1px solid #f0f0f0}
 .rate::before{content:"★ "}.rate{margin:8px 0 4px;color:#ff5a36;font-weight:700;font-size:14px}
 .blind{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .txt{font-size:15px;line-height:1.55}
+.kws ul{display:flex;gap:6px;margin:8px 0 0;padding:0}.kws li{padding:3px 8px;border-radius:12px;background:#f3f4f6;font-size:12px;color:#555;border:0}.kws{text-decoration:none}
 .more{display:block;margin:16px 32px 40px;padding:12px;text-align:center;border:1px solid #ddd;border-radius:6px;color:#333;text-decoration:none}
 </style></head><body>
 <header><h1>예시 식당</h1><p>데모 페이지 · 가상의 가게와 리뷰입니다</p></header>
@@ -23,9 +24,11 @@ const R=[[5,'고기 질이 정말 좋아요. 직원분들도 친절하고 다음
 [3,'맛은 무난한데 가격에 비해 양이 적은 편이에요.'],[5,'부모님 모시고 왔는데 좋아하셨어요.'],[5,'직원분이 고기를 직접 구워 주셔서 편했어요.'],[2,'주말 저녁엔 웨이팅이 1시간 넘게 걸려요. 예약이 안 되니 참고하세요.'],[4,'깔끔하고 맛있어요.'],[5,'냉면이 시원하고 맛있어요.'],[5,'재방문 의사 있어요.'],[4,'고기는 맛있는데 밑반찬이 조금 아쉬워요.'],[5,'회식 장소로 추천합니다.'],[1,'테이블이 끈적하고 수저에 물때가 있었어요. 위생 관리가 필요해 보여요.'],
 [5,'항상 맛있어요.'],[4,'점심 메뉴 구성이 좋아요.'],[5,'친절하고 깨끗해요.'],[3,'음식은 괜찮지만 매장이 많이 시끄러워요.'],[5,'최고예요.'],[5,'와인 페어링이 좋았어요.'],[4,'맛있어요.'],[5,'분위기 좋아요.'],[2,'예약 시간에 맞춰 갔는데 20분 넘게 자리 안내를 못 받았어요.'],[5,'또 올게요.']];
 const names='가나다라마바사아자차카타파하'.split('');
+const KW=['음식이 맛있어요','친절해요','가성비가 좋아요','매장이 청결해요','고기 질이 좋아요','양이 많아요','인테리어가 멋져요'];
+function kw(r,i){if(r<4)return '';const k=[KW[i%7],KW[(i*3+1)%7]].filter((v,j,a)=>a.indexOf(v)===j);return `<a href="#" class="kws" data-nlog-area="plc_rrv.keywordmore"><ul>${k.map(x=>`<li>${x}</li>`).join('')}</ul></a>`;}
 let shown=0; const ul=document.getElementById('_review_list');
 function add(n){for(let i=0;i<n&&shown<R.length;i++,shown++){const[r,t]=R[shown];const li=document.createElement('li');li.dataset.reviewId='demo'+shown;
-li.innerHTML=`<div class="who"><div class="av"></div>방문자 ${names[shown%names.length]}${shown}</div><div class="rate"><span class="blind">별점</span>${r}<span class="blind">점</span></div><div class="txt">${t}</div>`;ul.append(li);}
+li.innerHTML=`<div class="who"><div class="av"></div>방문자 ${names[shown%names.length]}${shown}</div><div class="rate"><span class="blind">별점</span>${r}<span class="blind">점</span></div><div class="txt">${t}</div>${kw(r,shown)}`;ul.append(li);}
 if(shown>=R.length)document.querySelector('.more').parentElement.remove();}
 add(10);
 document.querySelector('.more').addEventListener('click',e=>{e.preventDefault();setTimeout(()=>add(10),200);});

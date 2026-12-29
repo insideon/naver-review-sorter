@@ -83,12 +83,57 @@
     return m ? `https://m.place.naver.com/${m[1]}/${m[2]}/home` : null;
   }
 
+  // QSCV: 맛(Quality)·서비스(Service)·청결(Cleanliness)·가성비(Value).
+  const QSCV = [
+    {
+      key: 'Q', label: '맛', icon: '🍽',
+      good: /맛있|질이 좋|신선|잡내|특별한 메뉴|메뉴 구성|반찬|건강한 맛|술이 다양/,
+      bad: /맛\s*(이|은|도)?\s*없|맛없|노맛|짜(요|고|서|다|더)|싱거|느끼|비리|비린|질기|질겨|식어|덜\s*익|안\s*익|익지\s*(도|않|않)|퍽퍽|간이\s*안|맛이\s*(별로|그냥|변)|상한/,
+    },
+    {
+      key: 'S', label: '서비스', icon: '🙋',
+      good: /친절|빨리 나와|구워|응대|서비스가 좋/,
+      bad: /불친절|싫은\s*티|티를?\s*(팍팍|내)|귀찮|예약|명단|친절하지\s*않|무례|무시|응대|태도|기다렸|기다리|웨이팅|대기|늦게|안\s*나와|누락|빠뜨|서비스가?\s*(별로|엉망|최악)|직원/,
+    },
+    {
+      key: 'C', label: '청결', icon: '🧼',
+      good: /청결|깨끗/,
+      bad: /위생|더러|지저분|청결|끈적|머리카락|벌레|물때|악취|환기|냄새/,
+    },
+    {
+      key: 'V', label: '가성비', icon: '💰',
+      good: /가성비|양이 많|가치|저렴/,
+      bad: /비싸|비쌈|가격|가성비|양이?\s*(너무\s*)?적|돈\s*아깝|바가지/,
+    },
+  ];
+
+  const keywordCategories = (kw) => QSCV.filter((c) => c.good.test(kw)).map((c) => c.key);
+  const complaintCategories = (text) => QSCV.filter((c) => c.bad.test(String(text || ''))).map((c) => c.key);
+
+  // 불러온 리뷰에서 항목별 개수. 좋아요 = 그 항목 키워드를 고른 리뷰 수(별점 무관),
+  // 아쉬워요 = 1~2점 리뷰 중 본문에 그 항목 불만이 있는 리뷰 수.
+  function qscvSummary(reviews) {
+    const rows = QSCV.map((c) => ({ key: c.key, label: c.label, icon: c.icon, good: 0, bad: 0 }));
+    const byKey = Object.fromEntries(rows.map((r) => [r.key, r]));
+    let hasKeywords = false;
+    for (const { rating, keywords, text } of reviews) {
+      if (keywords && keywords.length) hasKeywords = true;
+      const good = new Set((keywords || []).flatMap(keywordCategories));
+      good.forEach((k) => { byKey[k].good++; });
+      if (rating !== null && rating !== undefined && rating < 3) {
+        complaintCategories(text).forEach((k) => { byKey[k].bad++; });
+      }
+    }
+    return { rows, hasKeywords };
+  }
+
+  const STORE_URL = 'https://chromewebstore.google.com/detail/nnpnidpmfojmedmdklnjljbkijghockl';
   const SHARE_LOWS = 3;
   const SHARE_CHARS = 40;
   const SHARE_BAR = 10;
 
   // 카톡 등에 붙여넣을 가게 요약 글. 메신저엔 굵기·색이 없으니 아이콘·줄바꿈·글자 막대로 정리한다.
-  function buildShareText({ name, scope, sum, lows, url }) {
+  function buildShareText({ name, scope, sum, lows, url, qscv }) {
     const rated = sum[1] + sum[2] + sum[3] + sum[4] + sum[5];
     const avg = rated ? (sum[1] + 2 * sum[2] + 3 * sum[3] + 4 * sum[4] + 5 * sum[5]) / rated : null;
     const lines = [
@@ -102,6 +147,11 @@
       lines.push(`${r.star}점 ${'■'.repeat(filled)}${'□'.repeat(SHARE_BAR - filled)} ${r.count}`);
     }
     lines.push('');
+    if (qscv) {
+      lines.push('📋 항목별 좋아요 · 아쉬워요');
+      for (const r of qscv.rows) lines.push(`${r.icon} ${r.label} 👍${qscv.hasKeywords ? r.good : '–'} 👎${r.bad}`);
+      lines.push('');
+    }
     if (lows.length === 0) {
       lines.push('👍 1~2점 리뷰가 없어요');
     } else {
@@ -112,6 +162,9 @@
       }
     }
     if (url) lines.push('', `🔗 ${url}`);
+    // 받은 사람도 써 볼 수 있게 설치 안내를 덧붙인다.
+    lines.push('', '──────────', '🔍 다른 가게 리뷰도 궁금하다면?',
+      '크롬 확장 「별점 낮은순 리뷰 보기」로 단점부터 바로 확인해 보세요', `👉 ${STORE_URL}`);
     return lines.join('\n');
   }
 
@@ -119,6 +172,7 @@
     parseRatingText, computeOrder, summarize, formatSummary, shouldShowHint,
     endsWithStarlessRun, formatScope, distributionRows, ratingBucket,
     placeName, placeUrl, buildShareText,
+    keywordCategories, complaintCategories, qscvSummary, STORE_URL,
   };
   globalThis.NRS = api;
   if (typeof module !== 'undefined') module.exports = api;

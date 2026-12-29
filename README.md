@@ -26,6 +26,7 @@
 | ➕ **100개 더 보기** | 더 보고 싶을 때만 100개씩 추가로 불러와요 |
 | 📊 **별점 분포 막대** | 앱 스토어처럼 ★1~★5 막대로 분위기를 한눈에, 1~2점은 빨간색 |
 | 📤 **가게 정보 공유** | `공유`를 누르면 평균 별점·막대 분포·아쉬웠다는 리뷰 3개·가게 링크가 깔끔하게 정리돼 복사돼요. 카톡에 붙여넣어 같이 갈 사람과 의논하세요 |
+| 📋 **항목별 좋아요 · 아쉬워요** | 맛·서비스·청결·가성비마다 좋았다는 리뷰(키워드)와 1~2점 불만 리뷰 수를 세어 보여 줘요 |
 | 🔍 **원하는 별점만 보기** | 막대를 누르면 그 별점만, 여러 개를 누르면 함께 보여 줘요 (★1만, ★1+★2 등) |
 | ↩️ **원래대로** | 보던 정렬(추천순 등)과 화면 그대로 돌아가요 |
 | 🧭 **친절한 안내** | 툴바 아이콘을 누르면 사용법이, 가게 홈에서는 리뷰 탭 안내가 떠요 |
@@ -51,10 +52,13 @@
 
 ## 🚀 시작하기
 
-### 크롬 웹 스토어에서 설치
-> 현재 심사 중이에요. 게시되면 여기에 링크를 올릴게요.
+### 크롬 웹 스토어에서 설치 (추천)
 
-### 직접 설치 (지금 바로 쓰기)
+[![Chrome 웹 스토어](https://img.shields.io/badge/Chrome%20%EC%9B%B9%20%EC%8A%A4%ED%86%A0%EC%96%B4-%EC%84%A4%EC%B9%98%ED%95%98%EA%B8%B0-ff5a36?style=for-the-badge&logo=googlechrome&logoColor=white)](https://chromewebstore.google.com/detail/nnpnidpmfojmedmdklnjljbkijghockl)
+
+버튼을 눌러 **Chrome에 추가**하면 끝이에요. 업데이트도 자동으로 받아요. (PC 크롬에서 열어 주세요)
+
+### 직접 설치 (최신 개발 버전)
 
 [![download](https://img.shields.io/github/v/release/insideon/naver-review-sorter?label=%EB%8B%A4%EC%9A%B4%EB%A1%9C%EB%93%9C&color=ff5a36&style=for-the-badge)](https://github.com/insideon/naver-review-sorter/releases/latest)
 
