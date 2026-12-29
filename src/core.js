@@ -84,26 +84,34 @@
   }
 
   const SHARE_LOWS = 3;
-  const SHARE_CHARS = 60;
+  const SHARE_CHARS = 40;
+  const SHARE_BAR = 10;
 
-  // 카톡 등에 붙여넣을 가게 요약 글.
+  // 카톡 등에 붙여넣을 가게 요약 글. 메신저엔 굵기·색이 없으니 아이콘·줄바꿈·글자 막대로 정리한다.
   function buildShareText({ name, scope, sum, lows, url }) {
+    const rated = sum[1] + sum[2] + sum[3] + sum[4] + sum[5];
+    const avg = rated ? (sum[1] + 2 * sum[2] + 3 * sum[3] + 4 * sum[4] + 5 * sum[5]) / rated : null;
     const lines = [
-      `[${name || '이 가게'}] 가기 전 별점 체크`,
-      scope,
-      [1, 2, 3, 4, 5].map((n) => `★${n} ${sum[n]}개`).join(' · '),
+      `📍 ${name || '이 가게'}`,
+      avg === null ? `⭐ ${scope}` : `⭐ 평균 ${avg.toFixed(1)} · ${scope}`,
       '',
     ];
+    for (const r of distributionRows(sum)) {
+      // 1개라도 있으면 막대 한 칸은 보이게.
+      const filled = r.count ? Math.max(1, Math.round(r.ratio * SHARE_BAR)) : 0;
+      lines.push(`${r.star}점 ${'■'.repeat(filled)}${'□'.repeat(SHARE_BAR - filled)} ${r.count}`);
+    }
+    lines.push('');
     if (lows.length === 0) {
-      lines.push('1~2점 리뷰가 없어요.');
+      lines.push('👍 1~2점 리뷰가 없어요');
     } else {
-      lines.push('낮은 별점 리뷰');
+      lines.push('😣 아쉬웠다는 리뷰');
       for (const { rating, text } of lows.slice(0, SHARE_LOWS)) {
         const t = String(text).replace(/\s+/g, ' ').trim();
-        lines.push(`★${ratingBucket(rating)} ${t.length > SHARE_CHARS ? `${t.slice(0, SHARE_CHARS)}…` : t}`);
+        lines.push(`★${ratingBucket(rating)} “${t.length > SHARE_CHARS ? `${t.slice(0, SHARE_CHARS).trimEnd()}…` : t}”`);
       }
     }
-    if (url) lines.push('', url);
+    if (url) lines.push('', `🔗 ${url}`);
     return lines.join('\n');
   }
 
