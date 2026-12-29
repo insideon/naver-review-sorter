@@ -7,7 +7,7 @@
 **식당에 가기 전에, 단점부터 확인하세요.**
 네이버 플레이스(지도) 식당 리뷰를 별점 낮은 순으로 정렬해 주는 크롬 확장 프로그램이에요.
 
-![version](https://img.shields.io/badge/version-1.0.3-ff5a36)
+![version](https://img.shields.io/badge/version-1.0.4-ff5a36)
 ![manifest](https://img.shields.io/badge/Manifest-V3-4285F4?logo=googlechrome&logoColor=white)
 ![chrome web store](https://img.shields.io/badge/Chrome_Web_Store-심사_중-lightgrey)
 ![data](https://img.shields.io/badge/데이터_수집-없음-2ea44f)
@@ -25,6 +25,7 @@
 | ⭐ **별점 낮은순 정렬** | 버튼 하나로 최신 리뷰 100개를 불러와 1점부터 차례로 보여 줘요 |
 | ➕ **100개 더 보기** | 더 보고 싶을 때만 100개씩 추가로 불러와요 |
 | 📊 **별점 분포 막대** | 앱 스토어처럼 ★1~★5 막대로 분위기를 한눈에, 1~2점은 빨간색 |
+| 📤 **가게 정보 공유** | `공유`를 누르면 별점 분포와 낮은 별점 리뷰 3개 요약이 복사돼요. 카톡에 붙여넣어 같이 갈 사람과 의논하세요 |
 | 🔍 **원하는 별점만 보기** | 막대를 누르면 그 별점만, 여러 개를 누르면 함께 보여 줘요 (★1만, ★1+★2 등) |
 | ↩️ **원래대로** | 보던 정렬(추천순 등)과 화면 그대로 돌아가요 |
 | 🧭 **친절한 안내** | 툴바 아이콘을 누르면 사용법이, 가게 홈에서는 리뷰 탭 안내가 떠요 |

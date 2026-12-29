@@ -96,3 +96,13 @@ ul.nrs-sorted { display: flex !important; flex-direction: column !important; }
 #nrs-panel .nrs-actions { flex: 0 0 auto; margin-left: auto; }
 #nrs-panel .nrs-actions button, #nrs-panel .nrs-clear { white-space: nowrap; font-size: 12px; }
 #nrs-panel .nrs-tip { line-height: 1.4; }
+
+/* 공유 */
+#nrs-panel .nrs-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+#nrs-panel .nrs-share {
+  flex: 0 0 auto; padding: 3px 10px; border: 1px solid #ff5a36; border-radius: 999px; background: #fff;
+  color: #ff5a36; font-size: 12px; font-weight: 700; cursor: pointer; white-space: nowrap;
+}
+#nrs-panel .nrs-share::before { content: "↗ "; }
+#nrs-panel .nrs-share.nrs-done { background: #ff5a36; color: #fff; }
+#nrs-panel .nrs-share.nrs-done::before { content: "✓ "; }

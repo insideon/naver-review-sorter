@@ -70,9 +70,47 @@
     return [1, 2, 3, 4, 5].map((star) => ({ star, count: s[star], ratio: any ? s[star] / max : 0 }));
   }
 
+  // og:title("가게 이름 : 네이버")에서 가게 이름만 꺼낸다.
+  function placeName(og) {
+    if (!og) return null;
+    const name = String(og).replace(/[\u0000-\u001f]/g, '').replace(/\s*:\s*네이버\s*$/, '').trim();
+    return name || null;
+  }
+
+  // 공유용 주소. PC 지도 안쪽 주소 대신 휴대폰에서도 열리는 모바일 플레이스 홈으로.
+  function placeUrl(pathname) {
+    const m = /^\/([a-z]+)\/(\d+)(\/|$)/.exec(pathname || '');
+    return m ? `https://m.place.naver.com/${m[1]}/${m[2]}/home` : null;
+  }
+
+  const SHARE_LOWS = 3;
+  const SHARE_CHARS = 60;
+
+  // 카톡 등에 붙여넣을 가게 요약 글.
+  function buildShareText({ name, scope, sum, lows, url }) {
+    const lines = [
+      `[${name || '이 가게'}] 가기 전 별점 체크`,
+      scope,
+      [1, 2, 3, 4, 5].map((n) => `★${n} ${sum[n]}개`).join(' · '),
+      '',
+    ];
+    if (lows.length === 0) {
+      lines.push('1~2점 리뷰가 없어요.');
+    } else {
+      lines.push('낮은 별점 리뷰');
+      for (const { rating, text } of lows.slice(0, SHARE_LOWS)) {
+        const t = String(text).replace(/\s+/g, ' ').trim();
+        lines.push(`★${ratingBucket(rating)} ${t.length > SHARE_CHARS ? `${t.slice(0, SHARE_CHARS)}…` : t}`);
+      }
+    }
+    if (url) lines.push('', url);
+    return lines.join('\n');
+  }
+
   const api = {
     parseRatingText, computeOrder, summarize, formatSummary, shouldShowHint,
     endsWithStarlessRun, formatScope, distributionRows, ratingBucket,
+    placeName, placeUrl, buildShareText,
   };
   globalThis.NRS = api;
   if (typeof module !== 'undefined') module.exports = api;

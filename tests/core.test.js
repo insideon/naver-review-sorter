@@ -64,3 +64,54 @@ test('ratingBucket: 필터용 별점 칸 (소수는 내림, 0.5는 1칸)', () =>
   assert.equal(ratingBucket(5), 5);
   assert.equal(ratingBucket(null), null);
 });
+
+test('placeName: og:title에서 가게 이름만 (": 네이버"와 제어문자 제거)', () => {
+  const { placeName } = require('../src/core.js');
+  assert.equal(placeName('화설 강남직영점 : 네이버\u001c'), '화설 강남직영점');
+  assert.equal(placeName('예시 식당'), '예시 식당');
+  assert.equal(placeName(''), null);
+  assert.equal(placeName(undefined), null);
+});
+
+test('placeUrl: 어떤 경로든 모바일 플레이스 홈 주소로', () => {
+  const { placeUrl } = require('../src/core.js');
+  assert.equal(placeUrl('/restaurant/1722443845/review/visitor'), 'https://m.place.naver.com/restaurant/1722443845/home');
+  assert.equal(placeUrl('/place/123/review'), 'https://m.place.naver.com/place/123/home');
+  assert.equal(placeUrl('/list'), null);
+});
+
+test('buildShareText: 이름·기준·분포·낮은 별점 3개(잘라냄)·링크', () => {
+  const { buildShareText, summarize } = require('../src/core.js');
+  const long = '가'.repeat(80);
+  const text = buildShareText({
+    name: '예시 식당',
+    scope: '최근 리뷰 100개 기준',
+    sum: summarize([1, 1, 2, 5, 5, 4, null]),
+    lows: [{ rating: 1, text: '  40분을\n 기다렸어요  ' }, { rating: 1, text: long }, { rating: 2, text: '시끄러워요' }, { rating: 2, text: '네 번째는 빠짐' }],
+    url: 'https://m.place.naver.com/restaurant/1/home',
+  });
+  assert.equal(text, [
+    '[예시 식당] 가기 전 별점 체크',
+    '최근 리뷰 100개 기준',
+    '★1 2개 · ★2 1개 · ★3 0개 · ★4 1개 · ★5 2개',
+    '',
+    '낮은 별점 리뷰',
+    '★1 40분을 기다렸어요',
+    `★1 ${'가'.repeat(60)}…`,
+    '★2 시끄러워요',
+    '',
+    'https://m.place.naver.com/restaurant/1/home',
+  ].join('\n'));
+});
+
+test('buildShareText: 낮은 별점이 없고 이름·링크를 모를 때', () => {
+  const { buildShareText, summarize } = require('../src/core.js');
+  const text = buildShareText({ name: null, scope: '리뷰 2개 전체 기준', sum: summarize([5, 4]), lows: [], url: null });
+  assert.equal(text, [
+    '[이 가게] 가기 전 별점 체크',
+    '리뷰 2개 전체 기준',
+    '★1 0개 · ★2 0개 · ★3 0개 · ★4 1개 · ★5 1개',
+    '',
+    '1~2점 리뷰가 없어요.',
+  ].join('\n'));
+});

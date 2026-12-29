@@ -125,7 +125,10 @@
       panel.append(el('div', { className: 'nrs-summary', textContent: '리뷰가 없어요' }));
     } else {
       const sum = NRS.summarize(ratings);
-      panel.append(el('div', { className: 'nrs-scope', textContent: NRS.formatScope(ratings.length, reason, ratings.length - sum.none) }));
+      const scope = NRS.formatScope(ratings.length, reason, ratings.length - sum.none);
+      const share = el('button', { type: 'button', className: 'nrs-share', textContent: '공유', title: '가게 별점 요약을 복사해 카톡 등에 보낼 수 있어요' });
+      share.addEventListener('click', () => shareSummary(share, scope, sum));
+      panel.append(el('div', { className: 'nrs-head' }, [el('div', { className: 'nrs-scope', textContent: scope }), share]));
       // 앱 스토어식 별점 분포. 막대를 누르면 그 별점만 보고, 여러 개를 눌러 함께 볼 수 있다.
       const dist = el('div', { className: 'nrs-dist nrs-summary' });
       dist.setAttribute('role', 'group');
@@ -169,6 +172,65 @@
       right,
     ]));
     return panel;
+  }
+
+  // 리뷰 본문: 네이버의 본문 영역(펼치기 링크)이 있으면 그 글, 없으면 리뷰 안에서 가장 긴 글.
+  // 네이버 클래스 이름은 자주 바뀌어서 쓰지 않는다.
+  const REVIEW_TEXT_SEL = '[data-nlog-area="plc_rrv.rvshowmore"]';
+  function getReviewText(li) {
+    const body = li.querySelector(REVIEW_TEXT_SEL);
+    if (body) {
+      const t = (body.innerText || body.textContent).replace(/\s*더보기\s*$/, '').trim();
+      if (t) return t;
+    }
+    let best = '';
+    for (const e of li.querySelectorAll('a, span, div, p')) {
+      if (e.children.length !== 0) continue;
+      const t = e.textContent.trim();
+      if (t.length > best.length) best = t;
+    }
+    return best;
+  }
+
+  // 정렬된 순서대로 1~2점 리뷰들.
+  function lowReviews() {
+    return [...document.querySelectorAll(ITEM_SEL)]
+      .map((li) => ({ li, rating: li.dataset.nrsRating === '' ? null : Number(li.dataset.nrsRating), order: Number(li.style.order) }))
+      .filter((x) => x.rating !== null && !Number.isNaN(x.rating) && x.rating < 3)
+      .sort((a, b) => a.order - b.order)
+      .map((x) => ({ rating: x.rating, text: getReviewText(x.li) }));
+  }
+
+  // 붙여넣기용 글을 클립보드에 넣는다. 네이버 지도 안쪽 화면(iframe)에선 클립보드 API가 막힐 수 있어 예전 방식도 쓴다.
+  async function copyText(text) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch (_) {
+      const ta = el('textarea', { value: text });
+      ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0;';
+      document.body.append(ta);
+      ta.select();
+      let ok = false;
+      try { ok = document.execCommand('copy'); } catch (_) { ok = false; }
+      ta.remove();
+      return ok;
+    }
+  }
+
+  async function shareSummary(btn, scope, sum) {
+    const text = NRS.buildShareText({
+      name: NRS.placeName(document.querySelector('meta[property="og:title"]')?.content),
+      scope,
+      sum,
+      lows: lowReviews(),
+      url: NRS.placeUrl(location.pathname),
+    });
+    const ok = await copyText(text);
+    btn.textContent = ok ? '복사했어요! 붙여넣기 하세요' : '복사하지 못했어요';
+    btn.classList.toggle('nrs-done', ok);
+    clearTimeout(btn._t);
+    btn._t = setTimeout(() => { btn.textContent = '공유'; btn.classList.remove('nrs-done'); }, 2500);
   }
 
   function applySort(reason) {
