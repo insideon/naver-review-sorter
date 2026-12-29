@@ -126,7 +126,7 @@
     } else {
       const sum = NRS.summarize(ratings);
       const scope = NRS.formatScope(ratings.length, reason, ratings.length - sum.none);
-      const share = el('button', { type: 'button', className: 'nrs-share', textContent: '공유', title: '가게 별점 요약을 복사해 카톡 등에 보낼 수 있어요' });
+      const share = el('button', { type: 'button', className: 'nrs-share', textContent: '공유', title: '가게 별점 요약을 복사해요. 카톡 등에 붙여넣으세요' });
       share.addEventListener('click', () => shareSummary(share, scope, sum));
       panel.append(el('div', { className: 'nrs-head' }, [el('div', { className: 'nrs-scope', textContent: scope }), share]));
       // 앱 스토어식 별점 분포. 막대를 누르면 그 별점만 보고, 여러 개를 눌러 함께 볼 수 있다.
@@ -227,10 +227,17 @@
       url: NRS.placeUrl(location.pathname),
     });
     const ok = await copyText(text);
-    btn.textContent = ok ? '복사했어요! 붙여넣기 하세요' : '복사하지 못했어요';
+    // 글자 대신 아이콘만 바꿔 버튼 크기가 그대로 유지되게 한다. 읽어 주는 프로그램용 설명은 aria-label로.
+    btn.textContent = ok ? '✓' : '!';
+    btn.setAttribute('aria-label', ok ? '복사했어요' : '복사하지 못했어요');
     btn.classList.toggle('nrs-done', ok);
+    btn.classList.toggle('nrs-fail', !ok);
     clearTimeout(btn._t);
-    btn._t = setTimeout(() => { btn.textContent = '공유'; btn.classList.remove('nrs-done'); }, 2500);
+    btn._t = setTimeout(() => {
+      btn.textContent = '공유';
+      btn.removeAttribute('aria-label');
+      btn.classList.remove('nrs-done', 'nrs-fail');
+    }, 1500);
   }
 
   function applySort(reason) {

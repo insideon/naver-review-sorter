@@ -104,5 +104,8 @@ ul.nrs-sorted { display: flex !important; flex-direction: column !important; }
   color: #ff5a36; font-size: 12px; font-weight: 700; cursor: pointer; white-space: nowrap;
 }
 #nrs-panel .nrs-share::before { content: "↗ "; }
-#nrs-panel .nrs-share.nrs-done { background: #ff5a36; color: #fff; }
-#nrs-panel .nrs-share.nrs-done::before { content: "✓ "; }
+#nrs-panel .nrs-share { min-width: 60px; text-align: center; }
+#nrs-panel .nrs-share.nrs-done, #nrs-panel .nrs-share.nrs-fail { background: #ff5a36; color: #fff; }
+#nrs-panel .nrs-share.nrs-fail { background: #888; border-color: #888; }
+#nrs-panel .nrs-share.nrs-done::before, #nrs-panel .nrs-share.nrs-fail::before { content: none; }
+#nrs-panel .nrs-scope, #nrs-panel .nrs-tip, #nrs-panel .nrs-help, #nrs-panel .nrs-empty { word-break: keep-all; }
