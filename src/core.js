@@ -110,19 +110,37 @@
   const keywordCategories = (kw) => QSCV.filter((c) => c.good.test(kw)).map((c) => c.key);
   const complaintCategories = (text) => QSCV.filter((c) => c.bad.test(String(text || ''))).map((c) => c.key);
 
+  const GRADE_LABEL = { good: '좋음', fair: '보통', warn: '주의', none: '언급 없음' };
+
+  // 불만 비율로 등급. rated = 별점 있는 리뷰 수(불만은 1~2점 리뷰에서만 세므로).
+  // 100개 기준 0~1건 좋음, 2건 보통, 3건 이상 주의. 적게 불러왔을 땐 1건만으로 주의가 되지 않게 2건 이상부터.
+  function qscvGrade({ good, bad }, rated) {
+    if (!good && !bad) return 'none';
+    const rate = rated ? bad / rated : 0;
+    if (bad >= 2 && rate >= 0.03) return 'warn';
+    if (rate < 0.015) return 'good';
+    return 'fair';
+  }
+
   // 불러온 리뷰에서 항목별 개수. 좋아요 = 그 항목 키워드를 고른 리뷰 수(별점 무관),
   // 아쉬워요 = 1~2점 리뷰 중 본문에 그 항목 불만이 있는 리뷰 수.
   function qscvSummary(reviews) {
     const rows = QSCV.map((c) => ({ key: c.key, label: c.label, icon: c.icon, good: 0, bad: 0 }));
     const byKey = Object.fromEntries(rows.map((r) => [r.key, r]));
     let hasKeywords = false;
+    let rated = 0;
     for (const { rating, keywords, text } of reviews) {
+      if (rating !== null && rating !== undefined) rated++;
       if (keywords && keywords.length) hasKeywords = true;
       const good = new Set((keywords || []).flatMap(keywordCategories));
       good.forEach((k) => { byKey[k].good++; });
       if (rating !== null && rating !== undefined && rating < 3) {
         complaintCategories(text).forEach((k) => { byKey[k].bad++; });
       }
+    }
+    for (const r of rows) {
+      r.grade = qscvGrade(r, rated);
+      r.gradeLabel = GRADE_LABEL[r.grade];
     }
     return { rows, hasKeywords };
   }
@@ -148,8 +166,11 @@
     }
     lines.push('');
     if (qscv) {
-      lines.push('📋 항목별 좋아요 · 아쉬워요');
-      for (const r of qscv.rows) lines.push(`${r.icon} ${r.label} 👍${qscv.hasKeywords ? r.good : '–'} 👎${r.bad}`);
+      lines.push('📋 항목별 평가');
+      for (const r of qscv.rows) {
+        const grade = r.grade === 'none' ? '–' : r.gradeLabel;
+        lines.push(`${r.icon} ${r.label} ${grade}${r.bad ? ` (불만 ${r.bad}건)` : ''}`);
+      }
       lines.push('');
     }
     if (lows.length === 0) {
@@ -172,7 +193,7 @@
     parseRatingText, computeOrder, summarize, formatSummary, shouldShowHint,
     endsWithStarlessRun, formatScope, distributionRows, ratingBucket,
     placeName, placeUrl, buildShareText,
-    keywordCategories, complaintCategories, qscvSummary, STORE_URL,
+    keywordCategories, complaintCategories, qscvSummary, qscvGrade, STORE_URL,
   };
   globalThis.NRS = api;
   if (typeof module !== 'undefined') module.exports = api;

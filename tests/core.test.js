@@ -182,13 +182,41 @@ test('qscvSummary: 좋아요는 키워드(모든 리뷰), 아쉬워요는 1~2점
   assert.equal(qscvSummary([{ rating: 1, keywords: [], text: '맛없어요' }]).hasKeywords, false);
 });
 
-test('buildShareText: 항목별 줄 (키워드 없으면 좋아요는 –)', () => {
+test('qscvGrade: 불만 비율로 좋음·보통·주의, 언급 없으면 none', () => {
+  const { qscvGrade } = require('../src/core.js');
+  // 100개 기준: 0~1건 좋음, 2건 보통, 3건 이상 주의
+  assert.equal(qscvGrade({ good: 10, bad: 0 }, 100), 'good');
+  assert.equal(qscvGrade({ good: 10, bad: 1 }, 100), 'good');
+  assert.equal(qscvGrade({ good: 10, bad: 2 }, 100), 'fair');
+  assert.equal(qscvGrade({ good: 10, bad: 3 }, 100), 'warn');
+  // 적게 불러왔을 땐 1건만으로 주의가 되지 않게
+  assert.equal(qscvGrade({ good: 3, bad: 1 }, 20), 'fair');
+  assert.equal(qscvGrade({ good: 3, bad: 2 }, 20), 'warn');
+  // 아무도 언급하지 않으면
+  assert.equal(qscvGrade({ good: 0, bad: 0 }, 100), 'none');
+  assert.equal(qscvGrade({ good: 0, bad: 3 }, 100), 'warn');
+});
+
+test('qscvSummary: 등급과 이름표가 붙는다', () => {
+  const { qscvSummary } = require('../src/core.js');
+  const reviews = [];
+  for (let i = 0; i < 97; i++) reviews.push({ rating: 5, keywords: ['음식이 맛있어요'], text: '' });
+  reviews.push({ rating: 1, keywords: [], text: '불친절해요' });
+  reviews.push({ rating: 1, keywords: [], text: '불친절해요' });
+  reviews.push({ rating: 1, keywords: [], text: '불친절하고 비싸요' });
+  const s = qscvSummary(reviews);
+  assert.deepEqual(s.rows.map((r) => [r.key, r.grade, r.gradeLabel]), [
+    ['Q', 'good', '좋음'], ['S', 'warn', '주의'], ['C', 'none', '언급 없음'], ['V', 'good', '좋음'],
+  ]);
+});
+
+test('buildShareText: 항목별 평가 줄 (등급, 불만 건수)', () => {
   const { buildShareText, summarize, qscvSummary } = require('../src/core.js');
-  const qscv = qscvSummary([{ rating: 5, keywords: ['친절해요'], text: '' }, { rating: 1, keywords: [], text: '비싸요' }]);
-  const text = buildShareText({ name: 'A', scope: 's', sum: summarize([5, 1]), lows: [], url: null, qscv });
-  assert.ok(text.includes(['📋 항목별 좋아요 · 아쉬워요', '🍽 맛 👍0 👎0', '🙋 서비스 👍1 👎0', '🧼 청결 👍0 👎0', '💰 가성비 👍0 👎1'].join('\n')), text);
-  const none = buildShareText({ name: 'A', scope: 's', sum: summarize([1]), lows: [], url: null, qscv: qscvSummary([{ rating: 1, keywords: [], text: '비싸요' }]) });
-  assert.ok(none.includes('💰 가성비 👍– 👎1'), none);
+  const reviews = [];
+  for (let i = 0; i < 97; i++) reviews.push({ rating: 5, keywords: ['음식이 맛있어요'], text: '' });
+  for (let i = 0; i < 3; i++) reviews.push({ rating: 1, keywords: [], text: '불친절하고 비싸요' });
+  const text = buildShareText({ name: 'A', scope: 's', sum: summarize([5]), lows: [], url: null, qscv: qscvSummary(reviews) });
+  assert.ok(text.includes(['📋 항목별 평가', '🍽 맛 좋음', '🙋 서비스 주의 (불만 3건)', '🧼 청결 –', '💰 가성비 주의 (불만 3건)'].join('\n')), text);
   const omitted = buildShareText({ name: 'A', scope: 's', sum: summarize([1]), lows: [], url: null });
   assert.ok(!omitted.includes('📋'));
 });

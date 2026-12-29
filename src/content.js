@@ -199,20 +199,18 @@
   const KEYWORD_SEL = '[data-nlog-area="plc_rrv.keywordmore"] li';
   const getKeywords = (li) => [...li.querySelectorAll(KEYWORD_SEL)].map((k) => k.textContent.trim()).filter(Boolean);
 
-  // 맛·서비스·청결·가성비 항목별 좋아요/아쉬워요 개수.
+  // 맛·서비스·청결·가성비 항목별 등급 (좋음·보통·주의).
   function buildQscv(qscv) {
     const box = el('div', { className: 'nrs-qscv' });
-    box.title = '좋아요: 그 항목 키워드를 고른 리뷰 수 · 아쉬워요: 1~2점 리뷰 중 그 항목 불만이 적힌 리뷰 수 (글로 찾는 거라 가끔 틀릴 수 있어요)';
-    box.append(el('div', { className: 'nrs-qscv-head', textContent: '항목별 좋아요 · 아쉬워요' }));
+    box.title = '불러온 리뷰 중 1~2점 리뷰에 그 항목 불만이 적힌 비율로 정해요. 좋음: 1.5% 미만 · 보통 · 주의: 3% 이상(2건 이상). 글로 찾는 거라 가끔 틀릴 수 있어요.';
+    box.append(el('div', { className: 'nrs-qscv-head', textContent: '항목별 평가' }));
     const grid = el('div', { className: 'nrs-qscv-grid' });
     for (const r of qscv.rows) {
-      grid.append(el('div', { className: 'nrs-qscv-cell' }, [
-        el('span', { className: 'nrs-qscv-name', textContent: `${r.icon} ${r.label}` }),
-        el('span', { className: 'nrs-qscv-nums' }, [
-          el('span', { className: 'nrs-good', textContent: `👍 ${qscv.hasKeywords ? r.good : '–'}` }),
-          el('span', { className: `nrs-bad${r.bad ? ' nrs-has' : ''}`, textContent: `👎 ${r.bad}` }),
-        ]),
-      ]));
+      const right = el('span', { className: 'nrs-qscv-nums' });
+      right.append(el('span', { className: `nrs-grade nrs-grade-${r.grade}`, textContent: r.grade === 'none' ? '–' : r.gradeLabel }));
+      const cell = el('div', { className: 'nrs-qscv-cell' }, [el('span', { className: 'nrs-qscv-name', textContent: `${r.icon} ${r.label}` }), right]);
+      cell.title = r.grade === 'none' ? '이 항목을 언급한 리뷰가 없어요' : `좋았다는 리뷰 ${r.good}개 · 불만 리뷰 ${r.bad}개`;
+      grid.append(cell);
     }
     box.append(grid);
     return box;
