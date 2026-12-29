@@ -103,11 +103,9 @@ ul.nrs-sorted { display: flex !important; flex-direction: column !important; }
   flex: 0 0 auto; padding: 3px 10px; border: 1px solid #ff5a36; border-radius: 999px; background: #fff;
   color: #ff5a36; font-size: 12px; font-weight: 700; cursor: pointer; white-space: nowrap;
 }
-#nrs-panel .nrs-share::before { content: "↗ "; }
 #nrs-panel .nrs-share { min-width: 60px; text-align: center; }
 #nrs-panel .nrs-share.nrs-done, #nrs-panel .nrs-share.nrs-fail { background: #ff5a36; color: #fff; }
 #nrs-panel .nrs-share.nrs-fail { background: #888; border-color: #888; }
-#nrs-panel .nrs-share.nrs-done::before, #nrs-panel .nrs-share.nrs-fail::before { content: none; }
 #nrs-panel .nrs-scope, #nrs-panel .nrs-tip, #nrs-panel .nrs-help, #nrs-panel .nrs-empty { word-break: keep-all; }
 
 /* 항목별 (맛·서비스·청결·가성비) */
@@ -121,3 +119,5 @@ ul.nrs-sorted { display: flex !important; flex-direction: column !important; }
 #nrs-panel .nrs-qscv-name { font-weight: 700; color: #333; white-space: nowrap; }
 #nrs-panel .nrs-qscv-nums { display: flex; gap: 6px; white-space: nowrap; font-variant-numeric: tabular-nums; color: #888; }
 #nrs-panel .nrs-bad.nrs-has { color: #f23d2e; font-weight: 700; }
+#nrs-panel .nrs-share { display: inline-flex; align-items: center; justify-content: center; gap: 4px; }
+#nrs-panel .nrs-share-icon { width: 13px; height: 13px; fill: currentColor; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }

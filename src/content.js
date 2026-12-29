@@ -126,7 +126,8 @@
     } else {
       const sum = NRS.summarize(ratings);
       const scope = NRS.formatScope(ratings.length, reason, ratings.length - sum.none);
-      const share = el('button', { type: 'button', className: 'nrs-share', textContent: '공유', title: '가게 별점 요약을 복사해요. 카톡 등에 붙여넣으세요' });
+      const share = el('button', { type: 'button', className: 'nrs-share', title: '가게 별점 요약을 복사해요. 카톡 등에 붙여넣으세요' });
+      setShareLabel(share);
       const qscv = NRS.qscvSummary(reviews.map((li, i) => ({ rating: ratings[i], keywords: getKeywords(li), text: getReviewText(li) })));
       share.addEventListener('click', () => shareSummary(share, scope, sum, qscv));
       panel.append(el('div', { className: 'nrs-head' }, [el('div', { className: 'nrs-scope', textContent: scope }), share]));
@@ -243,6 +244,28 @@
     }
   }
 
+  // 공유 아이콘(점 세 개를 이은 모양) + "공유".
+  function shareIcon() {
+    const NS = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(NS, 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.classList.add('nrs-share-icon');
+    for (const [cx, cy] of [[18, 5], [6, 12], [18, 19]]) {
+      const c = document.createElementNS(NS, 'circle');
+      c.setAttribute('cx', cx); c.setAttribute('cy', cy); c.setAttribute('r', '3');
+      svg.append(c);
+    }
+    const path = document.createElementNS(NS, 'path');
+    path.setAttribute('d', 'M8.6 13.5l6.8 4M15.4 6.5l-6.8 4');
+    svg.append(path);
+    return svg;
+  }
+
+  function setShareLabel(btn) {
+    btn.replaceChildren(shareIcon(), document.createTextNode('공유'));
+  }
+
   async function shareSummary(btn, scope, sum, qscv) {
     const text = NRS.buildShareText({
       qscv,
@@ -260,7 +283,7 @@
     btn.classList.toggle('nrs-fail', !ok);
     clearTimeout(btn._t);
     btn._t = setTimeout(() => {
-      btn.textContent = '공유';
+      setShareLabel(btn);
       btn.removeAttribute('aria-label');
       btn.classList.remove('nrs-done', 'nrs-fail');
     }, 1500);
