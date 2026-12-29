@@ -8,3 +8,7 @@ ol { margin: 0 0 10px; padding-left: 20px; line-height: 1.9; }
 .open:hover { background: #f23d2e; }
 footer { margin-top: 12px; font-size: 11px; color: #999; text-align: center; }
 footer a { color: #999; }
+.sign { margin-top: 4px; font-size: 10px; color: #bbb; }
+.sign a { color: #bbb; text-decoration: none; }
+.sign a:hover { color: #888; text-decoration: underline; }
+.tip, footer { word-break: keep-all; }
